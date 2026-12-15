@@ -18,8 +18,10 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -87,7 +89,7 @@ class MainActivity : AppCompatActivity() {
                     val intent = fileChooserParams?.createIntent() ?: return false
                     fileChooserLauncher.launch(intent)
                     true
-                } catch (e: Exception) {
+                } catch (_: Exception) {
                     this@MainActivity.filePathCallback = null
                     false
                 }
@@ -139,11 +141,22 @@ class MainActivity : AppCompatActivity() {
         fun isNativeAndroid(): Boolean = true
 
         @JavascriptInterface
+        fun getExistingPackNamesJson(): String {
+            val names = StickerPackStorage.loadAllPacks(this@MainActivity).map { it.name }
+            return JSONArray(names).toString()
+        }
+
+        @JavascriptInterface
+        fun packNameExists(packName: String): Boolean {
+            return StickerPackStorage.hasPackWithName(this@MainActivity, packName)
+        }
+
+        @JavascriptInterface
         fun importStickerPack(payloadJson: String) {
             runOnUiThread {
                 try {
                     val obj = JSONObject(payloadJson)
-                    val packName = obj.optString("packName", "Squishstick Pack")
+                    val packName = obj.optString("packName", "Squishstick Pack").trim()
                     val publisher = obj.optString("publisher", "Squishstick")
                     val trayBase64 = obj.getString("trayBase64")
                     val arr = obj.getJSONArray("stickersBase64")
@@ -161,6 +174,12 @@ class MainActivity : AppCompatActivity() {
                     )
 
                     launchWhatsAppStickerIntent(pack)
+                } catch (dup: DuplicatePackNameException) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        dup.message ?: "Pack name already exists. Please use a different name.",
+                        Toast.LENGTH_LONG
+                    ).show()
                 } catch (e: Exception) {
                     Toast.makeText(
                         this@MainActivity,
@@ -255,24 +274,53 @@ class MainActivity : AppCompatActivity() {
             putExtra("sticker_pack_name", pack.name)
         }
 
-        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+        val candidates = listOf(
+            "com.whatsapp" to "WhatsApp",
+            "com.whatsapp.w4b" to "WhatsApp Business"
+        )
+
+        val installedTargets = candidates.mapNotNull { (pkg, label) ->
             val targeted = Intent(baseIntent).setPackage(pkg)
             if (targeted.resolveActivity(packageManager) != null) {
-                try {
-                    addStickerPackLauncher.launch(targeted)
-                    return
-                } catch (_: ActivityNotFoundException) {}
+                Triple(pkg, label, targeted)
+            } else {
+                null
             }
         }
 
-        try {
-            addStickerPackLauncher.launch(baseIntent)
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(
-                this,
-                "WhatsApp is not installed on this device.",
-                Toast.LENGTH_LONG
-            ).show()
+        when {
+            installedTargets.size > 1 -> {
+                val labels = installedTargets.map { it.second }.toTypedArray()
+                AlertDialog.Builder(this)
+                    .setTitle("Add \"${pack.name}\" to")
+                    .setItems(labels) { _, which ->
+                        try {
+                            addStickerPackLauncher.launch(installedTargets[which].third)
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(this, "Could not open ${labels[which]}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }
+            installedTargets.size == 1 -> {
+                try {
+                    addStickerPackLauncher.launch(installedTargets[0].third)
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(this, "Could not open ${installedTargets[0].second}", Toast.LENGTH_SHORT).show()
+                }
+            }
+            else -> {
+                try {
+                    addStickerPackLauncher.launch(Intent.createChooser(baseIntent, "Add sticker pack to"))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(
+                        this,
+                        "WhatsApp or WhatsApp Business is not installed on this device.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
         }
     }
 }

@@ -190,7 +190,6 @@
         </div>
         <div>
           <span class="font-display text-xl font-bold text-slate-800 block leading-none">Squishstick</span>
-          <span class="text-[11px] font-bold text-emerald-700">X to WhatsApp Sticker Studio</span>
         </div>
       </div>
 
@@ -209,7 +208,7 @@
         </span>
       </h1>
       <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-2">
-        Photos, meme captions, cutout eraser, even the tweet card itself.
+        Photos, GIFs, meme captions, cutout eraser, even the tweet card itself.
       </p>
     </div>
 
@@ -235,7 +234,7 @@
       <div class="grid grid-cols-2 gap-3">
         <label for="fileUpload" class="btn-clay btn-soft py-3 px-4 text-xs sm:text-sm cursor-pointer">
           <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          <span>Upload file</span>
+          <span>Upload file / GIF</span>
         </label>
         <input id="fileUpload" type="file" accept="image/*" multiple class="hidden" />
 
@@ -249,7 +248,7 @@
     <div id="loadingCard" class="clay-card p-8 text-center hidden mt-4">
       <div class="w-12 h-12 mx-auto mb-3 rounded-full border-4 border-amber-200 border-t-amber-500 animate-spin"></div>
       <p class="font-display text-lg font-bold text-slate-800">Finding the post...</p>
-      <p class="text-xs text-slate-500 font-semibold mt-1 mb-4">Extracting all photos, avatar, and post card</p>
+      <p class="text-xs text-slate-500 font-semibold mt-1 mb-4">Extracting photos, GIFs, avatar, and post card</p>
       <button id="btnCancelFetch" type="button" class="clay-pill px-4 py-1.5 text-xs font-extrabold text-slate-600">
         Cancel
       </button>
@@ -403,15 +402,18 @@
         <div class="flex items-center justify-between">
           <div>
             <p class="text-sm font-extrabold text-slate-800">WhatsApp Bulk Pack</p>
-            <p class="text-xs text-slate-500 font-semibold">Tap checkmarks on the top bar to include/exclude</p>
+            <p class="text-xs text-slate-500 font-semibold">Max 30 stickers per pack • Tap checkmarks on top bar</p>
           </div>
-          <span id="packCountBadge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">0 in pack</span>
+          <span id="packCountBadge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">0 / 30 in pack</span>
         </div>
 
         <div class="clay-well px-3.5 py-2 flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-slate-500">Pack Name:</span>
           <input id="packNameInput" type="text" value="Squishstick Pack" maxlength="28" class="bg-transparent text-right outline-none text-xs sm:text-sm font-extrabold text-slate-800 w-44" />
         </div>
+        <p id="packNameWarning" class="hidden text-[11px] font-extrabold text-rose-600">
+          ⚠️ A pack with this name already exists. Use a new pack name to create a separate pack.
+        </p>
 
         <button id="btnDirectPackExport" type="button" class="btn-clay btn-wa w-full py-3 text-xs sm:text-sm">
           <span>📦 Add All Selected to WhatsApp</span>
@@ -473,6 +475,11 @@
         <p id="modalSizeLabel" class="text-xs font-extrabold text-emerald-700 mt-2">✓ Ready! 48 KB</p>
       </div>
 
+      <div class="clay-well px-3 py-1.5 flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold text-slate-500">Pack Name:</span>
+        <input id="modalPackNameInput" type="text" value="Squishstick Pack" maxlength="28" class="bg-transparent text-right outline-none text-xs font-extrabold text-slate-800 w-40" />
+      </div>
+
       <div class="flex items-center gap-2">
         <button id="btnModalSave" type="button" class="btn-clay btn-gold flex-1 py-3 text-sm">
           <span>⬇ Save</span>
@@ -487,15 +494,18 @@
       </button>
 
       <div class="clay-well p-3 text-[11px] text-slate-600 font-semibold space-y-1">
-        <p><strong>1.</strong> Tap <strong>Add Pack to WhatsApp</strong> to import directly into WhatsApp</p>
-        <p><strong>2.</strong> Or tap <strong>Save</strong> / <strong>Share</strong> to send as sticker or image</p>
+        <p><strong>1.</strong> Tap <strong>Add Pack to WhatsApp</strong> to choose WhatsApp or WhatsApp Business</p>
+        <p><strong>2.</strong> Use a unique <strong>Pack Name</strong> for each new sticker pack (max 30 stickers)</p>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-lg"></div>
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-lg text-center max-w-[90vw]"></div>
 
   <script>
+    const MAX_PACK_STICKERS = 30;
+    const LOCAL_PACKS_KEY = 'squishstick_created_pack_names_v1';
+
     const state = {
       view: 'landing',
       mode: 'sticker',
@@ -550,6 +560,8 @@
       zoomSlider: document.getElementById('zoomSlider'),
       packCountBadge: document.getElementById('packCountBadge'),
       packNameInput: document.getElementById('packNameInput'),
+      modalPackNameInput: document.getElementById('modalPackNameInput'),
+      packNameWarning: document.getElementById('packNameWarning'),
       btnDirectPackExport: document.getElementById('btnDirectPackExport'),
       btnMakeSticker: document.getElementById('btnMakeSticker'),
       exportModal: document.getElementById('exportModal'),
@@ -570,8 +582,66 @@
       el.toast.textContent = msg;
       el.toast.classList.remove('hidden');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.toast.classList.add('hidden'), 3000);
+      showToast._t = setTimeout(() => el.toast.classList.add('hidden'), 3400);
     }
+
+    function getStoredPackNames() {
+      const names = new Set();
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_PACKS_KEY) || '[]');
+        if (Array.isArray(saved)) saved.forEach(n => names.add(String(n).trim().toLowerCase()));
+      } catch (_) {}
+      if (typeof window.AndroidWhatsAppBridge !== 'undefined' && window.AndroidWhatsAppBridge.getExistingPackNamesJson) {
+        try {
+          const nativeNames = JSON.parse(window.AndroidWhatsAppBridge.getExistingPackNamesJson() || '[]');
+          if (Array.isArray(nativeNames)) nativeNames.forEach(n => names.add(String(n).trim().toLowerCase()));
+        } catch (_) {}
+      }
+      return names;
+    }
+
+    function isPackNameDuplicate(name) {
+      const clean = (name || '').trim().toLowerCase();
+      if (!clean) return false;
+      if (typeof window.AndroidWhatsAppBridge !== 'undefined' && window.AndroidWhatsAppBridge.packNameExists) {
+        try {
+          if (window.AndroidWhatsAppBridge.packNameExists(name.trim())) return true;
+        } catch (_) {}
+      }
+      return getStoredPackNames().has(clean);
+    }
+
+    function rememberPackName(name) {
+      const clean = (name || '').trim();
+      if (!clean) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_PACKS_KEY) || '[]');
+        const list = Array.isArray(saved) ? saved : [];
+        if (!list.some(n => String(n).trim().toLowerCase() === clean.toLowerCase())) {
+          list.push(clean);
+          localStorage.setItem(LOCAL_PACKS_KEY, JSON.stringify(list));
+        }
+      } catch (_) {}
+    }
+
+    function suggestUniquePackName(baseName = 'Squishstick Pack') {
+      if (!isPackNameDuplicate(baseName)) return baseName;
+      let counter = 2;
+      while (isPackNameDuplicate(`${baseName} ${counter}`)) {
+        counter++;
+      }
+      return `${baseName} ${counter}`;
+    }
+
+    function syncPackNameInputs(value, sourceEl) {
+      if (sourceEl !== el.packNameInput) el.packNameInput.value = value;
+      if (sourceEl !== el.modalPackNameInput) el.modalPackNameInput.value = value;
+      const dup = isPackNameDuplicate(value);
+      el.packNameWarning.classList.toggle('hidden', !dup);
+    }
+
+    el.packNameInput.addEventListener('input', () => syncPackNameInputs(el.packNameInput.value, el.packNameInput));
+    el.modalPackNameInput.addEventListener('input', () => syncPackNameInputs(el.modalPackNameInput.value, el.modalPackNameInput));
 
     function showView(name) {
       state.view = name;
@@ -579,6 +649,8 @@
       el.viewStudio.classList.toggle('hidden', name !== 'studio');
       if (state.items.length > 0) el.btnOpenStudioTop.classList.remove('hidden');
       if (name === 'studio') {
+        const nextSuggested = suggestUniquePackName(el.packNameInput.value || 'Squishstick Pack');
+        syncPackNameInputs(nextSuggested, null);
         syncControlsToActiveItem();
         renderSourceStrip();
         renderActiveCanvas();
@@ -617,13 +689,14 @@
     function createItemObject(label, type, img, defaults = {}) {
       const origCanvas = createWorkCanvas(img);
       const workCanvas = createWorkCanvas(img);
+      const currentlySelectedCount = state.items.filter(i => i.selected).length;
       return {
         id: Math.random().toString(36).slice(2),
         label,
         type,
         origCanvas,
         workCanvas,
-        selected: true,
+        selected: defaults.selected !== undefined ? defaults.selected : (currentlySelectedCount < MAX_PACK_STICKERS),
         topText: defaults.topText || '',
         bottomText: defaults.bottomText || '',
         textColor: '#FFFFFF',
@@ -651,6 +724,26 @@
         img.onerror = () => reject(new Error('Image failed'));
         img.src = src;
       });
+    }
+
+    // Extract first frame of an animated GIF (or image blob/URL) onto a crisp Image element
+    async function loadGifOrImageFromUrl(url) {
+      try {
+        const resp = await fetch(url);
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const objUrl = URL.createObjectURL(blob);
+          try {
+            const img = await loadImage(objUrl);
+            URL.revokeObjectURL(objUrl);
+            return img;
+          } catch (err) {
+            URL.revokeObjectURL(objUrl);
+            throw err;
+          }
+        }
+      } catch (_) {}
+      return loadImage(url);
     }
 
     function roundRectPath(ctx, x, y, w, h, r) {
@@ -840,7 +933,15 @@
         btn.addEventListener('click', e => {
           e.stopPropagation();
           const idx = Number(btn.dataset.check);
-          state.items[idx].selected = !state.items[idx].selected;
+          const item = state.items[idx];
+          if (!item.selected) {
+            const selectedCount = state.items.filter(i => i.selected).length;
+            if (selectedCount >= MAX_PACK_STICKERS) {
+              showToast(`Maximum ${MAX_PACK_STICKERS} stickers allowed per pack!`);
+              return;
+            }
+          }
+          item.selected = !item.selected;
           renderSourceStrip();
           updatePackCount();
         });
@@ -864,7 +965,11 @@
 
     function updatePackCount() {
       const count = state.items.filter(i => i.selected).length;
-      el.packCountBadge.textContent = `${count} in pack`;
+      el.packCountBadge.textContent = `${count} / ${MAX_PACK_STICKERS} in pack`;
+      el.packCountBadge.classList.toggle('bg-rose-100', count > MAX_PACK_STICKERS);
+      el.packCountBadge.classList.toggle('text-rose-800', count > MAX_PACK_STICKERS);
+      el.packCountBadge.classList.toggle('bg-emerald-100', count <= MAX_PACK_STICKERS);
+      el.packCountBadge.classList.toggle('text-emerald-800', count <= MAX_PACK_STICKERS);
     }
 
     function floodEraseAt(item, startX, startY, tolerance) {
@@ -988,16 +1093,35 @@
           if (r.ok) {
             const d = await r.json();
             if (d?.tweet) {
-              const photos = d.tweet.media?.photos?.map(p => p.url) || [];
-              if (!photos.length && d.tweet.media?.videos) {
-                d.tweet.media.videos.forEach(v => v.thumbnail_url && photos.push(v.thumbnail_url));
-              }
+              const mediaItems = [];
+              (d.tweet.media?.photos || []).forEach((p, idx) => {
+                if (p.url) mediaItems.push({ url: p.url, isGif: false, label: `Photo ${idx + 1}` });
+              });
+              (d.tweet.media?.videos || []).forEach((v, idx) => {
+                const isGif = v.type === 'gif' || v.format === 'gif';
+                const mediaUrl = v.thumbnail_url || v.url;
+                if (mediaUrl) {
+                  mediaItems.push({
+                    url: mediaUrl,
+                    isGif,
+                    label: isGif ? `GIF ${idx + 1}` : `Video ${idx + 1}`
+                  });
+                }
+              });
+              (d.tweet.media?.all || []).forEach((m, idx) => {
+                if ((m.type === 'gif' || m.type === 'animated_gif') && (m.thumbnail_url || m.url)) {
+                  const u = m.thumbnail_url || m.url;
+                  if (!mediaItems.some(existing => existing.url === u)) {
+                    mediaItems.push({ url: u, isGif: true, label: `GIF ${idx + 1}` });
+                  }
+                }
+              });
               tweet = {
                 authorName: d.tweet.author?.name || user,
                 handle: d.tweet.author?.screen_name || user,
                 avatar: d.tweet.author?.avatar_url || '',
                 text: d.tweet.text || '',
-                photos
+                mediaItems
               };
             }
           }
@@ -1007,12 +1131,26 @@
           const r2 = await fetch(`https://api.vxtwitter.com/${user}/status/${id}`);
           if (r2.ok) {
             const d2 = await r2.json();
+            const extended = d2.media_extended || [];
+            const mediaItems = [];
+            if (extended.length > 0) {
+              extended.forEach((m, idx) => {
+                const isGif = m.type === 'gif';
+                const u = m.thumbnail_url || m.url;
+                if (u) mediaItems.push({ url: u, isGif, label: isGif ? `GIF ${idx + 1}` : `Photo ${idx + 1}` });
+              });
+            } else {
+              (d2.mediaURLs || []).forEach((u, idx) => {
+                const isGif = /\.gif(?:\?|$)/i.test(u) || u.includes('tweet_video');
+                mediaItems.push({ url: u, isGif, label: isGif ? `GIF ${idx + 1}` : `Photo ${idx + 1}` });
+              });
+            }
             tweet = {
               authorName: d2.user_name || user,
               handle: d2.user_screen_name || user,
               avatar: d2.user_profile_image_url || '',
               text: d2.text || '',
-              photos: d2.mediaURLs || []
+              mediaItems
             };
           }
         }
@@ -1021,25 +1159,34 @@
         if (!tweet) throw new Error('Post unavailable');
 
         const loadedItems = [];
-        for (let i = 0; i < tweet.photos.length; i++) {
+        for (let i = 0; i < tweet.mediaItems.length; i++) {
+          const m = tweet.mediaItems[i];
           try {
-            const img = await loadImage(tweet.photos[i]);
-            loadedItems.push(createItemObject(`Photo ${i + 1}`, 'photo', img));
+            const img = await loadGifOrImageFromUrl(m.url);
+            loadedItems.push(createItemObject(m.label, m.isGif ? 'gif' : 'photo', img, {
+              selected: loadedItems.length < MAX_PACK_STICKERS
+            }));
           } catch (_) {
             try {
-              const img = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(tweet.photos[i])}&output=png`);
-              loadedItems.push(createItemObject(`Photo ${i + 1}`, 'photo', img));
+              const img = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(m.url)}&output=png`);
+              loadedItems.push(createItemObject(m.label, m.isGif ? 'gif' : 'photo', img, {
+                selected: loadedItems.length < MAX_PACK_STICKERS
+              }));
             } catch (__) {}
           }
         }
 
         const postImg = await buildTweetCardImage(tweet);
-        loadedItems.push(createItemObject('The post', 'post', postImg));
+        loadedItems.push(createItemObject('The post', 'post', postImg, {
+          selected: loadedItems.length < MAX_PACK_STICKERS
+        }));
 
         if (tweet.avatar) {
           try {
             const avImg = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(tweet.avatar)}&output=png`);
-            loadedItems.push(createItemObject('Avatar', 'avatar', avImg));
+            loadedItems.push(createItemObject('Avatar', 'avatar', avImg, {
+              selected: loadedItems.length < MAX_PACK_STICKERS
+            }));
           } catch (_) {}
         }
 
@@ -1058,7 +1205,7 @@
     async function loadDemoStickers() {
       const demos = [
         { label: 'Photo 1', bg1: '#fef3c7', bg2: '#fde68a', emoji: '😼', top: 'NAJIS BGT', bottom: 'GUE LIATNYA' },
-        { label: 'Photo 2', bg1: '#e0f2fe', bg2: '#bae6fd', emoji: '😑', top: 'gak jelas', bottom: 'sumpah gak jelas' },
+        { label: 'GIF 1', bg1: '#e0f2fe', bg2: '#bae6fd', emoji: '😑', top: 'gak jelas', bottom: 'sumpah gak jelas' },
         { label: 'The post', bg1: '#0f172a', bg2: '#1e293b', emoji: '𝕏', top: '', bottom: 'Dihh' },
         { label: 'Avatar', bg1: '#fce7f3', bg2: '#fbcfe8', emoji: '🥺', top: '', bottom: '' }
       ];
@@ -1123,6 +1270,7 @@
       state.finalUrl = URL.createObjectURL(res.blob);
       el.modalPreviewImg.src = state.finalUrl;
       el.modalSizeLabel.textContent = `✓ Ready! ${res.sizeKB} KB`;
+      syncPackNameInputs(el.packNameInput.value, null);
       el.exportModal.classList.remove('hidden');
       el.exportModal.classList.add('flex');
     }
@@ -1145,10 +1293,27 @@
         return;
       }
 
-      const packItems = [...selected].slice(0, 30);
+      if (selected.length > MAX_PACK_STICKERS) {
+        showToast(`Cannot add more than ${MAX_PACK_STICKERS} stickers in a single pack!`);
+        return;
+      }
+
+      const packName = (el.modalPackNameInput.value || el.packNameInput.value || '').trim();
+      if (!packName) {
+        showToast('Please enter a pack name first!');
+        return;
+      }
+
+      // Drop creation if pack name already exists
+      if (isPackNameDuplicate(packName)) {
+        el.packNameWarning.classList.remove('hidden');
+        showToast(`Dropped: "${packName}" already exists! Use a new pack name.`);
+        return;
+      }
+
+      const packItems = [...selected];
       while (packItems.length < 3) packItems.push(packItems[0]);
 
-      const packName = (el.packNameInput.value || 'Squishstick Pack').trim();
       const trayCanvas = document.createElement('canvas');
       trayCanvas.width = 96;
       trayCanvas.height = 96;
@@ -1166,6 +1331,11 @@
         webpBlobs.push(res.blob);
         stickersBase64.push(res.base64);
       }
+
+      rememberPackName(packName);
+      // Pre-fill next unique pack name so creating another pack afterwards won't collide
+      const nextPackName = suggestUniquePackName('Squishstick Pack');
+      syncPackNameInputs(nextPackName, null);
 
       if (typeof window.AndroidWhatsAppBridge !== 'undefined') {
         window.AndroidWhatsAppBridge.importStickerPack(JSON.stringify({
@@ -1186,7 +1356,7 @@
       const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/octet-stream' });
       const slug = packName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'squishstick';
       triggerDownload(blob, `${slug}.wastickers`);
-      showToast(`Exported ${slug}.wastickers (${packItems.length} stickers)`);
+      showToast(`Exported "${packName}" (${packItems.length} stickers)`);
     }
 
     el.xUrlInput.addEventListener('input', () => {
@@ -1226,18 +1396,39 @@
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       const added = [];
+      let skippedOverLimit = 0;
+
       for (let i = 0; i < files.length; i++) {
-        if (!files[i].type.startsWith('image/')) continue;
+        const f = files[i];
+        const isGif = f.type === 'image/gif' || /\.gif$/i.test(f.name);
+        if (!f.type.startsWith('image/') && !isGif) continue;
         try {
-          const img = await loadImage(URL.createObjectURL(files[i]));
-          added.push(createItemObject(`Photo ${state.items.length + added.length + 1}`, 'photo', img));
+          const objUrl = URL.createObjectURL(f);
+          const img = await loadImage(objUrl);
+          URL.revokeObjectURL(objUrl);
+          const currentSelected = state.items.filter(it => it.selected).length + added.filter(it => it.selected).length;
+          const canSelect = currentSelected < MAX_PACK_STICKERS;
+          if (!canSelect) skippedOverLimit++;
+          const labelPrefix = isGif ? 'GIF' : 'Photo';
+          added.push(createItemObject(
+            `${labelPrefix} ${state.items.length + added.length + 1}`,
+            isGif ? 'gif' : 'photo',
+            img,
+            { selected: canSelect }
+          ));
         } catch (_) {}
       }
+
+      e.target.value = '';
       if (added.length > 0) {
         state.items.push(...added);
         state.activeIndex = state.items.length - added.length;
         showView('studio');
-        showToast(`Added ${added.length} image(s)!`);
+        if (skippedOverLimit > 0) {
+          showToast(`Added ${added.length} item(s). Pack capped at ${MAX_PACK_STICKERS} selected.`);
+        } else {
+          showToast(`Added ${added.length} sticker source(s)!`);
+        }
       }
     });
 

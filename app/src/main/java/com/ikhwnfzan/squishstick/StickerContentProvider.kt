@@ -57,16 +57,27 @@ class StickerContentProvider : ContentProvider() {
         sortOrder: String?
     ): Cursor? {
         val ctx = context ?: return null
-        val pack = StickerPackStorage.loadPack(ctx) ?: return null
 
         return when (MATCHER.match(uri)) {
-            METADATA_CODE, METADATA_CODE_FOR_SINGLE_PACK -> buildPackMetadataCursor(pack)
-            STICKERS_CODE -> buildStickersCursor(pack)
+            METADATA_CODE -> {
+                val packs = StickerPackStorage.loadAllPacks(ctx)
+                buildPacksMetadataCursor(packs)
+            }
+            METADATA_CODE_FOR_SINGLE_PACK -> {
+                val identifier = uri.lastPathSegment ?: return null
+                val pack = StickerPackStorage.loadPack(ctx, identifier) ?: return null
+                buildPacksMetadataCursor(listOf(pack))
+            }
+            STICKERS_CODE -> {
+                val identifier = uri.lastPathSegment ?: return null
+                val pack = StickerPackStorage.loadPack(ctx, identifier) ?: return null
+                buildStickersCursor(pack)
+            }
             else -> null
         }
     }
 
-    private fun buildPackMetadataCursor(pack: StickerPackModel): Cursor {
+    private fun buildPacksMetadataCursor(packs: List<StickerPackModel>): Cursor {
         val columns = arrayOf(
             STICKER_PACK_IDENTIFIER_IN_QUERY,
             STICKER_PACK_NAME_IN_QUERY,
@@ -83,23 +94,25 @@ class StickerContentProvider : ContentProvider() {
             ANIMATED_STICKER_PACK
         )
         val cursor = MatrixCursor(columns)
-        cursor.addRow(
-            arrayOf<Any>(
-                pack.identifier,
-                pack.name,
-                pack.publisher,
-                pack.trayImageFile,
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-                pack.imageDataVersion,
-                1,
-                0
+        packs.forEach { pack ->
+            cursor.addRow(
+                arrayOf<Any>(
+                    pack.identifier,
+                    pack.name,
+                    pack.publisher,
+                    pack.trayImageFile,
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    "",
+                    pack.imageDataVersion,
+                    1,
+                    0
+                )
             )
-        )
+        }
         return cursor
     }
 
@@ -117,9 +130,11 @@ class StickerContentProvider : ContentProvider() {
             throw FileNotFoundException("Unsupported URI: $uri")
         }
         val segments = uri.pathSegments
-        val fileName = segments.lastOrNull() ?: throw FileNotFoundException("Missing file name")
-        val file = StickerPackStorage.getAssetFile(ctx, fileName)
-        if (!file.exists()) throw FileNotFoundException("Asset not found: $fileName")
+        if (segments.size < 3) throw FileNotFoundException("Invalid asset URI: $uri")
+        val identifier = segments[segments.size - 2]
+        val fileName = segments[segments.size - 1]
+        val file = StickerPackStorage.getAssetFile(ctx, identifier, fileName)
+        if (!file.exists()) throw FileNotFoundException("Asset not found: $identifier/$fileName")
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
 
