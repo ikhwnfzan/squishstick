@@ -12,9 +12,9 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
 
@@ -77,6 +77,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript(
+                    "(function(){ if(typeof state !== 'undefined' && state.view === 'studio'){ showView('landing'); return 'handled'; } return 'exit'; })()"
+                ) { result ->
+                    if (result != "\"handled\"") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
         extractSharedText(intent)
         webView.loadUrl("file:///android_asset/index.html")
     }
@@ -93,7 +106,7 @@ class MainActivity : AppCompatActivity() {
     private fun extractSharedText(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-            val urlMatch = Regex("(https?://(?:x\.com|twitter\.com)/[^\s]+)").find(text)
+            val urlMatch = Regex("(https?://(?:x\\.com|twitter\\.com)/[^\\s]+)").find(text)
             pendingSharedUrl = urlMatch?.value ?: text
         }
     }
@@ -176,7 +189,6 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(intent)
         } catch (e: ActivityNotFoundException) {
-            // Fallback to WhatsApp Business if personal WhatsApp is not installed
             intent.setPackage("com.whatsapp.w4b")
             try {
                 startActivity(intent)

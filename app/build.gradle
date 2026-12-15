@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.ikhwnfzan.xgrindclay'
+    namespace 'com.ikhwnfzan.squishstick'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.ikhwnfzan.xgrindclay"
+        applicationId "com.ikhwnfzan.squishstick"
         minSdk 24
         targetSdk 34
         versionCode 1

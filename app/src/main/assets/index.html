@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Squishstick — Direct WhatsApp Sticker Maker</title>
+  <title>Squishstick — X to WhatsApp Sticker Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -12,8 +12,12 @@
   <style>
     :root {
       --bg-canvas: #eef2ff;
-      --clay-well: #e4e9fb;
+      --clay-well: #e3e8fb;
       --text-main: #1e2438;
+      --wa-green: #25d366;
+      --wa-dark: #16a34a;
+      --x-blue: #38bdf8;
+      --x-dark: #0284c7;
     }
 
     * {
@@ -26,53 +30,64 @@
       font-family: 'Plus Jakarta Sans', sans-serif;
       color: var(--text-main);
       background:
-        radial-gradient(circle at 12% 10%, #dbeafe 0%, transparent 42%),
-        radial-gradient(circle at 88% 15%, #dcfce7 0%, transparent 42%),
-        radial-gradient(circle at 50% 90%, #fae8ff 0%, transparent 45%),
+        radial-gradient(circle at 12% 8%, #dbeafe 0%, transparent 42%),
+        radial-gradient(circle at 88% 12%, #dcfce7 0%, transparent 42%),
+        radial-gradient(circle at 50% 92%, #fae8ff 0%, transparent 45%),
         var(--bg-canvas);
       min-height: 100vh;
-      padding-bottom: 112px;
+      overflow-x: hidden;
     }
 
-    h1, h2, .font-display {
+    h1, h2, h3, .font-display {
       font-family: 'Fredoka', sans-serif;
+    }
+
+    button, label[for], input[type="range"] {
+      pointer-events: auto !important;
+      touch-action: manipulation;
     }
 
     .clay-card {
       background: linear-gradient(145deg, #ffffff, #f5f7ff);
-      border-radius: 28px;
-      border: 2px solid rgba(255, 255, 255, 0.88);
+      border-radius: 30px;
+      border: 2px solid rgba(255, 255, 255, 0.9);
       box-shadow:
-        12px 14px 28px rgba(148, 163, 198, 0.25),
-        -6px -6px 16px rgba(255, 255, 255, 0.92),
+        12px 16px 32px rgba(148, 163, 198, 0.25),
+        -6px -6px 18px rgba(255, 255, 255, 0.92),
         inset 3px 3px 8px rgba(255, 255, 255, 0.95);
     }
 
     .clay-well {
       background: var(--clay-well);
-      border-radius: 20px;
-      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      border-radius: 22px;
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
       box-shadow:
-        inset 5px 5px 10px rgba(163, 177, 214, 0.34),
-        inset -4px -4px 8px rgba(255, 255, 255, 0.85);
+        inset 5px 5px 11px rgba(163, 177, 214, 0.35),
+        inset -4px -4px 9px rgba(255, 255, 255, 0.88);
     }
 
     .clay-pill {
       background: linear-gradient(145deg, #ffffff, #eef2ff);
       border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
       box-shadow:
-        5px 6px 14px rgba(152, 166, 202, 0.22),
-        -3px -3px 8px rgba(255, 255, 255, 0.9);
-      transition: transform 0.14s ease;
+        5px 7px 15px rgba(152, 166, 202, 0.22),
+        -3px -3px 8px rgba(255, 255, 255, 0.92);
+      transition: transform 0.14s ease, background 0.14s ease;
     }
     .clay-pill:active { transform: scale(0.96); }
+    .clay-pill.active {
+      background: linear-gradient(145deg, #34eb77, #16a34a);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 8px 18px rgba(22, 163, 74, 0.28);
+    }
 
     .btn-clay {
       border-radius: 20px;
       font-weight: 800;
       cursor: pointer;
-      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.14s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -82,24 +97,31 @@
     .btn-clay:active:not(:disabled) { transform: translateY(2px) scale(0.97); }
     .btn-clay:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .btn-x {
-      background: linear-gradient(145deg, #38bdf8, #0284c7);
-      color: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.45);
-      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.32), inset 2px 2px 6px rgba(255, 255, 255, 0.4);
-    }
-
     .btn-wa {
       background: linear-gradient(145deg, #34eb77, #16a34a);
       color: #ffffff;
       border: 2px solid rgba(255, 255, 255, 0.55);
-      box-shadow: 0 10px 22px rgba(22, 163, 74, 0.36), inset 2px 2px 6px rgba(255, 255, 255, 0.45);
+      box-shadow: 0 10px 24px rgba(22, 163, 74, 0.34), inset 2px 2px 6px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-x {
+      background: linear-gradient(145deg, #38bdf8, #0284c7);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.3), inset 2px 2px 6px rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-gold {
+      background: linear-gradient(145deg, #fde68a, #f59e0b);
+      color: #271a03;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 10px 22px rgba(245, 158, 11, 0.32), inset 2px 2px 6px rgba(255, 255, 255, 0.65);
     }
 
     .btn-soft {
       background: linear-gradient(145deg, #ffffff, #edf1ff);
       color: #29324d;
-      border: 2px solid rgba(255, 255, 255, 0.95);
+      border: 2px solid rgba(255, 255, 255, 0.96);
       box-shadow: 5px 7px 15px rgba(148, 163, 198, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.95);
     }
 
@@ -110,205 +132,466 @@
         linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
         linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
         linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
-      background-size: 14px 14px;
-      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
 
-    .sticker-tile {
-      background: linear-gradient(145deg, #ffffff, #f3f6ff);
-      border-radius: 24px;
-      border: 3px solid rgba(255, 255, 255, 0.92);
-      box-shadow: 8px 10px 20px rgba(148, 163, 198, 0.22), -4px -4px 10px rgba(255, 255, 255, 0.95);
-      transition: transform 0.18s ease, border-color 0.18s ease;
-    }
-    .sticker-tile.selected {
-      border-color: #25d366;
-      box-shadow: 0 12px 24px rgba(37, 211, 102, 0.24), inset 0 0 0 2px rgba(37, 211, 102, 0.2);
+    .whatsapp-chat-bg {
+      background-color: #efeae2;
+      background-image: radial-gradient(#d6cfc2 1px, transparent 1px);
+      background-size: 16px 16px;
     }
 
-    .clay-dock {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 50;
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-      background: rgba(238, 242, 255, 0.9);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-top: 2px solid rgba(255, 255, 255, 0.88);
-      box-shadow: 0 -8px 26px rgba(148, 163, 198, 0.24);
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    .clay-switch {
-      width: 42px;
-      height: 24px;
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
       border-radius: 999px;
       background: #cbd5e1;
-      position: relative;
-      transition: background 0.2s ease;
-      flex-shrink: 0;
+      outline: none;
     }
-    .clay-switch.on { background: #25d366; }
-    .clay-switch::after {
-      content: '';
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: 18px;
-      height: 18px;
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: linear-gradient(145deg, #34eb77, #16a34a);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(22, 163, 74, 0.4);
+      cursor: pointer;
     }
-    .clay-switch.on::after { transform: translateX(18px); }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .float-badge { animation: floatSlow 3.5s ease-in-out infinite; }
   </style>
 </head>
 <body>
 
-  <!-- Clean App Header -->
-  <header class="max-w-3xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between gap-2">
-    <div class="flex items-center gap-3">
-      <div class="w-11 h-11 rounded-2xl btn-wa flex items-center justify-center text-white shadow">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/>
-        </svg>
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-xl font-bold text-slate-800">Squishstick</h1>
-          <span id="nativeBadge" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-100 text-emerald-700">APK Direct</span>
+  <!-- VIEW 1: LANDING / X LINK INPUT -->
+  <div id="viewLanding" class="max-w-xl mx-auto px-4 pt-6 pb-12">
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl shadow-lg flex items-center justify-center bg-gradient-to-br from-emerald-400 to-green-600 border-2 border-white">
+          <svg class="w-8 h-8" viewBox="0 0 64 64" fill="none">
+            <path d="M16 12H38L50 24V46C50 49.3137 47.3137 52 44 52H16C12.6863 52 10 49.3137 10 46V18C10 14.6863 12.6863 12 16 12Z" fill="white"/>
+            <path d="M38 12V20C38 22.2091 39.7909 24 42 24H50L38 12Z" fill="#CBD5E1"/>
+            <circle cx="23" cy="31" r="2.6" fill="#1E2438"/>
+            <circle cx="36" cy="31" r="2.6" fill="#1E2438"/>
+            <path d="M25 38C26.8 40.2 32.2 40.2 34 38" stroke="#1E2438" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="48" cy="47" r="10" fill="#0284C7" stroke="white" stroke-width="2"/>
+            <path d="M44.5 43.5L51.5 50.5M51.5 43.5L44.5 50.5" stroke="white" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
         </div>
-        <p class="text-xs text-slate-500 font-semibold">Paste X Link → Pick → Add to WhatsApp</p>
+        <div>
+          <span class="font-display text-xl font-bold text-slate-800 block leading-none">Squishstick</span>
+          <span class="text-[11px] font-bold text-emerald-700">APK Direct WhatsApp Studio</span>
+        </div>
+      </div>
+
+      <button id="btnOpenStudioTop" type="button" class="clay-pill px-3.5 py-2 text-xs font-extrabold text-slate-700 hidden">
+        Open Studio →
+      </button>
+    </div>
+
+    <div class="text-center mb-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full clay-pill text-xs font-extrabold text-emerald-700 mb-3">
+        <span>✨</span>
+        <span>Squish any X post into WhatsApp stickers</span>
+      </div>
+      <h1 class="font-display text-3xl sm:text-4xl font-bold text-slate-800 leading-tight">
+        Make anything on
+        <span class="inline-flex items-center justify-center px-2.5 py-0.5 mx-1 rounded-2xl bg-slate-900 text-white text-2xl sm:text-3xl align-middle shadow">𝕏</span>
+        turn into a
+        <span class="block mt-1 text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500">
+          SQUISHSTICK!
+        </span>
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-2">
+        Photos, meme captions, cutout eraser, even the tweet card itself.
+      </p>
+    </div>
+
+    <div id="inputCard" class="clay-card p-5 sm:p-6 space-y-3.5">
+      <div class="clay-well flex items-center px-4 py-3 gap-2.5">
+        <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+        </svg>
+        <input
+          id="xUrlInput"
+          type="url"
+          placeholder="Paste any X link (x.com/user/status/...)"
+          class="w-full bg-transparent outline-none text-sm font-bold text-slate-800 placeholder:text-slate-400"
+        />
+        <button id="btnClearUrl" type="button" class="text-xs font-extrabold text-slate-400 hover:text-slate-600 hidden px-1">✕</button>
+      </div>
+
+      <button id="btnPasteAndGo" type="button" class="btn-clay btn-gold w-full py-3.5 text-sm sm:text-base">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        <span id="pasteGoLabel">Paste link &amp; go</span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-3">
+        <label for="fileUpload" class="btn-clay btn-soft py-3 px-4 text-xs sm:text-sm cursor-pointer">
+          <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Upload file</span>
+        </label>
+        <input id="fileUpload" type="file" accept="image/*" multiple class="hidden" />
+
+        <button id="btnTryDemo" type="button" class="btn-clay btn-soft py-3 px-4 text-xs sm:text-sm">
+          <span>✨</span>
+          <span>Try a demo</span>
+        </button>
       </div>
     </div>
 
-    <label for="fileUpload" class="clay-pill px-3.5 py-2 text-xs font-extrabold text-sky-700 cursor-pointer flex items-center gap-1.5">
-      <span>+ Photos</span>
-    </label>
-    <input id="fileUpload" type="file" accept="image/*" multiple class="hidden" />
-  </header>
-
-  <main class="max-w-3xl mx-auto px-4 space-y-5 mt-3">
-
-    <!-- STEP 1: X LINK INPUT -->
-    <section class="clay-card p-4 sm:p-6">
-      <div class="flex flex-col sm:flex-row gap-2.5">
-        <div class="clay-well flex-1 flex items-center px-3.5 py-2.5 gap-2">
-          <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-          </svg>
-          <input
-            id="xUrlInput"
-            type="url"
-            placeholder="Paste x.com or twitter.com link..."
-            class="w-full bg-transparent outline-none text-sm font-bold text-slate-800 placeholder:text-slate-400"
-          />
-          <button id="btnPaste" type="button" class="px-2.5 py-1 rounded-xl bg-white text-xs font-extrabold text-slate-600 shadow-sm shrink-0">
-            Paste
-          </button>
-        </div>
-
-        <button id="btnFetch" type="button" class="btn-clay btn-x px-5 py-3 text-sm shrink-0">
-          <svg id="fetchSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-          </svg>
-          <span id="fetchBtnText">Fetch Stickers</span>
-        </button>
-      </div>
-      <p id="statusText" class="mt-2.5 text-xs font-semibold text-slate-500">
-        Tip: You can also tap Share inside the X app and choose <strong>Squishstick</strong>.
-      </p>
-    </section>
-
-    <!-- STEP 2: SIMPLE BULK PICKER & COMPACT STYLE BAR -->
-    <section class="clay-card p-4 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-        <div class="flex items-center gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-slate-800">Select Stickers</h2>
-          <span id="packCountPill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">0 Selected</span>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <button id="btnSelectAll" type="button" class="clay-pill px-3 py-1 text-xs font-bold text-slate-700">All</button>
-          <button id="btnClearAll" type="button" class="clay-pill px-3 py-1 text-xs font-bold text-slate-500">None</button>
-        </div>
-      </div>
-
-      <!-- Compact Controls -->
-      <div class="clay-well p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <label class="flex items-center gap-2 cursor-pointer">
-          <button id="toggleOutline" type="button" class="clay-switch on"></button>
-          <span class="text-xs font-bold text-slate-700">White Border</span>
-        </label>
-
-        <label class="flex items-center gap-2 cursor-pointer">
-          <button id="toggleRounded" type="button" class="clay-switch on"></button>
-          <span class="text-xs font-bold text-slate-700">Rounded</span>
-        </label>
-
-        <input id="packNameInput" type="text" value="X Meme Pack" maxlength="28" placeholder="Pack Name" class="px-3 py-1.5 rounded-xl bg-white text-xs font-extrabold text-slate-800 w-36 outline-none shadow-sm" />
-      </div>
-
-      <!-- Sticker Grid -->
-      <div id="stickerGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
-
-      <div id="emptyState" class="hidden text-center py-8">
-        <p class="font-display font-bold text-base text-slate-700">No stickers yet</p>
-        <p class="text-xs text-slate-500 mt-1">Paste an X link above or tap <strong>+ Photos</strong> to start.</p>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- PINNED BOTTOM DOCK -->
-  <div class="clay-dock">
-    <div class="max-w-3xl mx-auto flex items-center gap-2.5">
-      <button id="btnShareSingle" type="button" class="btn-clay btn-soft px-4 py-3.5 text-xs sm:text-sm shrink-0">
-        <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-        <span>Share</span>
+    <div id="loadingCard" class="clay-card p-8 text-center hidden mt-4">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-full border-4 border-amber-200 border-t-amber-500 animate-spin"></div>
+      <p class="font-display text-lg font-bold text-slate-800">Finding the post...</p>
+      <p class="text-xs text-slate-500 font-semibold mt-1 mb-4">Extracting all photos, avatar, and post card</p>
+      <button id="btnCancelFetch" type="button" class="clay-pill px-4 py-1.5 text-xs font-extrabold text-slate-600">
+        Cancel
       </button>
+    </div>
 
-      <button id="btnAddToWhatsApp" type="button" class="btn-clay btn-wa flex-1 py-3.5 px-5 text-sm sm:text-base">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
-        <span>Add to WhatsApp</span>
-      </button>
+    <div class="mt-8 relative max-w-sm mx-auto">
+      <div class="float-badge absolute -top-4 -left-2 z-10 w-11 h-11 rounded-2xl clay-card flex items-center justify-center text-xl">😂</div>
+      <div class="float-badge absolute -top-3 -right-2 z-10 w-11 h-11 rounded-2xl clay-card flex items-center justify-center text-xl" style="animation-delay: 0.8s;">🔥</div>
+      <div class="float-badge absolute -bottom-4 left-3 z-10 w-11 h-11 rounded-2xl clay-card flex items-center justify-center text-xl" style="animation-delay: 1.4s;">💀</div>
+
+      <div class="clay-card p-4 bg-slate-900 text-white" style="background: linear-gradient(145deg, #1e2438, #0f172a);">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-pink-400 to-amber-300 flex items-center justify-center text-base">🐱</div>
+            <div>
+              <p class="text-xs font-extrabold text-white">Cat Daily</p>
+              <p class="text-[11px] text-slate-400">@catdaily</p>
+            </div>
+          </div>
+          <span class="text-slate-400 font-bold text-sm">𝕏</span>
+        </div>
+        <p class="text-xs font-semibold text-slate-200 mb-3">he did NOT just do that</p>
+        <div class="h-32 rounded-2xl bg-gradient-to-br from-rose-300/30 via-amber-200/30 to-sky-300/30 flex items-center justify-center relative">
+          <span class="text-6xl">🙀</span>
+          <div class="absolute -bottom-3 right-3 px-3 py-1 rounded-2xl bg-white text-slate-800 text-[11px] font-extrabold shadow-lg border-2 border-emerald-400">
+            Squish → WhatsApp ✓
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- TOAST -->
+  <!-- VIEW 2: INDIVIDUAL STICKER STUDIO -->
+  <div id="viewStudio" class="hidden max-w-2xl mx-auto pb-28">
+    <header class="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+      <button id="btnBackLanding" type="button" class="flex items-center gap-2 text-slate-800 font-display font-bold text-lg cursor-pointer">
+        <span class="w-9 h-9 rounded-full clay-pill flex items-center justify-center text-sm">←</span>
+        <span>Squishstick</span>
+      </button>
+
+      <div class="clay-well p-1 flex items-center rounded-full">
+        <button id="modeStickerBtn" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-500 text-white shadow">
+          Sticker
+        </button>
+        <button id="modeChatBtn" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold text-slate-600">
+          In chat
+        </button>
+      </div>
+    </header>
+
+    <div class="px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar" id="sourceStrip"></div>
+
+    <div class="px-4 mt-1">
+      <div id="canvasWrapper" class="relative mx-auto w-full max-w-[360px] aspect-square rounded-[30px] clay-card p-2.5 overflow-hidden">
+        <div id="previewStage" class="w-full h-full rounded-[22px] checker-bg relative overflow-hidden flex items-center justify-center">
+          <canvas id="editorCanvas" width="512" height="512" class="w-full h-full object-contain touch-none"></canvas>
+          <div id="gestureHint" class="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-bold pointer-events-none whitespace-nowrap">
+            Drag to move • pinch or slider to zoom
+          </div>
+        </div>
+
+        <div id="chatPreviewStage" class="hidden w-full h-full rounded-[22px] whatsapp-chat-bg p-4 flex flex-col justify-between">
+          <div class="self-start max-w-[75%] bg-white rounded-2xl rounded-tl-sm px-3.5 py-2 shadow-sm">
+            <p class="text-xs font-semibold text-slate-700">bro send that reaction sticker rn 😭</p>
+            <span class="text-[10px] text-slate-400 block text-right mt-0.5">08:28</span>
+          </div>
+
+          <div class="self-end flex flex-col items-end">
+            <img id="chatStickerPreviewImg" src="" alt="Sticker in chat" class="w-40 h-40 object-contain drop-shadow-md" />
+            <span class="px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-bold text-slate-500 mt-1">08:28 ✓✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="px-4 mt-4">
+      <!-- PANEL 1: TEXT -->
+      <div id="panelText" class="clay-card p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="clay-well px-3.5 py-2">
+            <input id="topTextInput" type="text" maxlength="28" placeholder="Top meme text..." class="w-full bg-transparent outline-none text-xs sm:text-sm font-extrabold text-slate-800 placeholder:text-slate-400" />
+          </div>
+          <div class="clay-well px-3.5 py-2">
+            <input id="bottomTextInput" type="text" maxlength="28" placeholder="Bottom caption..." class="w-full bg-transparent outline-none text-xs sm:text-sm font-extrabold text-slate-800 placeholder:text-slate-400" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1" id="presetChips">
+          <button type="button" data-preset="LOL 😂" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700 shrink-0">LOL 😂</button>
+          <button type="button" data-preset="No way 😳" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700 shrink-0">No way 😳</button>
+          <button type="button" data-preset="Bruh 💀" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700 shrink-0">Bruh 💀</button>
+          <button type="button" data-preset="OMG!!" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700 shrink-0">OMG!!</button>
+          <button type="button" data-preset="Yesss 🔥" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700 shrink-0">Yesss 🔥</button>
+          <button type="button" data-preset="Gak jelas 😭" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700 shrink-0">Gak jelas 😭</button>
+          <button type="button" data-preset="ME RN 🫡" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700 shrink-0">ME RN 🫡</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500">Color:</span>
+            <button type="button" data-textcolor="#FFFFFF" class="w-7 h-7 rounded-full bg-white border-2 border-slate-400 shadow-sm"></button>
+            <button type="button" data-textcolor="#FDE047" class="w-7 h-7 rounded-full bg-yellow-300 border-2 border-white shadow-sm"></button>
+            <button type="button" data-textcolor="#38BDF8" class="w-7 h-7 rounded-full bg-sky-400 border-2 border-white shadow-sm"></button>
+            <button type="button" data-textcolor="#F472B6" class="w-7 h-7 rounded-full bg-pink-400 border-2 border-white shadow-sm"></button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-1 max-w-[180px]">
+            <span class="text-xs font-bold text-slate-500">Size</span>
+            <input id="textSizeSlider" type="range" min="28" max="68" value="46" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: CUTOUT -->
+      <div id="panelCutout" class="hidden clay-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button id="btnAutoRemoveBg" type="button" class="clay-pill px-3.5 py-2 text-xs font-extrabold text-emerald-700 flex items-center gap-1.5">
+            <span>🪄</span>
+            <span>Remove background</span>
+          </button>
+
+          <button id="btnResetCutout" type="button" class="clay-pill px-3 py-2 text-xs font-bold text-slate-600">
+            ↶ Undo / Reset
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button id="toolTapColor" type="button" class="clay-pill active py-2 text-xs font-extrabold">💧 Tap color</button>
+          <button id="toolKeep" type="button" class="clay-pill py-2 text-xs font-extrabold text-slate-700">🖌️ Keep</button>
+          <button id="toolErase" type="button" class="clay-pill py-2 text-xs font-extrabold text-slate-700">🧽 Erase</button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="cutoutSliderLabel" class="text-xs font-bold text-slate-600 w-20 shrink-0">Strength</span>
+          <input id="cutoutSlider" type="range" min="8" max="90" value="34" class="w-full" />
+        </div>
+        <p id="cutoutHelpText" class="text-[11px] font-semibold text-slate-500">
+          Tap any background color on the picture above to erase it.
+        </p>
+      </div>
+
+      <!-- PANEL 3: SHAPE -->
+      <div id="panelShape" class="hidden clay-card p-4 space-y-3">
+        <div class="grid grid-cols-4 gap-2">
+          <button type="button" data-shape="original" class="shape-btn clay-pill active py-2 text-xs font-extrabold">Original</button>
+          <button type="button" data-shape="rounded" class="shape-btn clay-pill py-2 text-xs font-extrabold text-slate-700">Rounded</button>
+          <button type="button" data-shape="circle" class="shape-btn clay-pill py-2 text-xs font-extrabold text-slate-700">Circle</button>
+          <button type="button" data-shape="heart" class="shape-btn clay-pill py-2 text-xs font-extrabold text-slate-700">Heart</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnToggleFill" type="button" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700">Fill</button>
+          <button id="btnToggleBorder" type="button" class="clay-pill active px-3 py-1.5 text-xs font-extrabold">White border</button>
+          <button id="btnToggleMirror" type="button" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700">⇄ Mirror</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-500">Background:</span>
+          <div class="flex items-center gap-2">
+            <button type="button" data-bg="transparent" class="w-7 h-7 rounded-full checker-bg border-2 border-emerald-500 shadow-sm" title="Transparent"></button>
+            <button type="button" data-bg="#FFFFFF" class="w-7 h-7 rounded-full bg-white border-2 border-slate-200 shadow-sm"></button>
+            <button type="button" data-bg="#1E2438" class="w-7 h-7 rounded-full bg-slate-800 border-2 border-white shadow-sm"></button>
+            <button type="button" data-bg="#FDE047" class="w-7 h-7 rounded-full bg-yellow-300 border-2 border-white shadow-sm"></button>
+            <button type="button" data-bg="#5EEAD4" class="w-7 h-7 rounded-full bg-teal-300 border-2 border-white shadow-sm"></button>
+            <button type="button" data-bg="#F9A8D4" class="w-7 h-7 rounded-full bg-pink-300 border-2 border-white shadow-sm"></button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-bold text-slate-600 w-12">Zoom</span>
+          <input id="zoomSlider" type="range" min="0.5" max="2.4" step="0.05" value="1" class="w-full" />
+        </div>
+      </div>
+
+      <!-- PANEL 4: PACK & BULK -->
+      <div id="panelPack" class="hidden clay-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm font-extrabold text-slate-800">WhatsApp Bulk Pack</p>
+            <p class="text-xs text-slate-500 font-semibold">Tap checkmarks on the top bar to include/exclude</p>
+          </div>
+          <span id="packCountBadge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">0 in pack</span>
+        </div>
+
+        <div class="clay-well px-3.5 py-2 flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-500">Pack Name:</span>
+          <input id="packNameInput" type="text" value="Squishstick Pack" maxlength="28" class="bg-transparent text-right outline-none text-xs sm:text-sm font-extrabold text-slate-800 w-44" />
+        </div>
+
+        <button id="btnDirectPackExport" type="button" class="btn-clay btn-wa w-full py-3 text-xs sm:text-sm">
+          <span>📦 Add All Selected to WhatsApp</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-indigo-50/90 backdrop-blur-md border-t-2 border-white px-3 pt-2 pb-3 shadow-lg">
+      <div class="max-w-2xl mx-auto space-y-2">
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-tab="text" class="studio-tab clay-pill active py-1.5 text-[11px] font-extrabold flex flex-col items-center">
+            <span>Aa</span>
+            <span>Text</span>
+          </button>
+          <button type="button" data-tab="cutout" class="studio-tab clay-pill py-1.5 text-[11px] font-extrabold text-slate-700 flex flex-col items-center">
+            <span>✂️</span>
+            <span>Cutout</span>
+          </button>
+          <button type="button" data-tab="shape" class="studio-tab clay-pill py-1.5 text-[11px] font-extrabold text-slate-700 flex flex-col items-center">
+            <span>💠</span>
+            <span>Shape</span>
+          </button>
+          <button type="button" data-tab="pack" class="studio-tab clay-pill py-1.5 text-[11px] font-extrabold text-slate-700 flex flex-col items-center">
+            <span>📦</span>
+            <span>Pack</span>
+          </button>
+        </div>
+
+        <button id="btnMakeSticker" type="button" class="btn-clay btn-gold w-full py-3 text-sm sm:text-base">
+          <span>🟢</span>
+          <span>Make sticker</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- MODAL: YOUR STICKER -->
+  <div id="exportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/45 backdrop-blur-sm">
+    <div class="clay-card max-w-sm w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-lg font-bold text-slate-800">Your sticker</h3>
+        <button id="btnCloseModal" type="button" class="w-8 h-8 rounded-full clay-pill text-xs font-extrabold text-slate-600">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="destWaBtn" type="button" class="clay-pill active py-2 text-xs font-extrabold">💬 WhatsApp</button>
+        <button id="destXBtn" type="button" class="clay-pill py-2 text-xs font-extrabold text-slate-700">𝕏 X Post</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="fmtPngBtn" type="button" class="clay-pill py-1.5 text-xs font-extrabold text-slate-700">Picture (PNG)</button>
+        <button id="fmtWebpBtn" type="button" class="clay-pill active py-1.5 text-xs font-extrabold">WebP (&lt;100KB)</button>
+      </div>
+
+      <div class="text-center">
+        <div class="w-40 h-40 mx-auto rounded-3xl checker-bg p-2 shadow-inner flex items-center justify-center">
+          <img id="modalPreviewImg" src="" alt="Final Sticker" class="w-full h-full object-contain" />
+        </div>
+        <p id="modalSizeLabel" class="text-xs font-extrabold text-emerald-700 mt-2">✓ Ready! 48 KB</p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnModalSave" type="button" class="btn-clay btn-gold flex-1 py-3 text-sm">
+          <span>⬇ Save</span>
+        </button>
+        <button id="btnModalShare" type="button" class="btn-clay btn-soft px-4 py-3 text-sm" title="Share Sticker">
+          <span>↗</span>
+        </button>
+      </div>
+
+      <button id="btnModalBulkPack" type="button" class="btn-clay btn-wa w-full py-2.5 text-xs">
+        <span>📦 Add Pack to WhatsApp</span>
+      </button>
+
+      <div class="clay-well p-3 text-[11px] text-slate-600 font-semibold space-y-1">
+        <p><strong>1.</strong> Tap <strong>Add Pack to WhatsApp</strong> to import directly into WhatsApp</p>
+        <p><strong>2.</strong> Or tap <strong>Save</strong> and pick inside WhatsApp → Sticker → Create</p>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-lg"></div>
 
   <script>
-    const isNativeAPK = typeof window.AndroidWhatsAppBridge !== 'undefined';
-    document.getElementById('nativeBadge').textContent = isNativeAPK ? 'APK Direct' : 'Web Mode';
-
     const state = {
+      view: 'landing',
+      mode: 'sticker',
+      activeTab: 'text',
       items: [],
-      outline: true,
-      rounded: true
+      activeIndex: 0,
+      cutoutTool: 'tap',
+      cutoutStrength: 34,
+      exportDest: 'whatsapp',
+      exportFormat: 'webp',
+      finalBlob: null,
+      finalUrl: null,
+      fetchAborted: false
     };
 
     const el = {
+      viewLanding: document.getElementById('viewLanding'),
+      viewStudio: document.getElementById('viewStudio'),
+      btnOpenStudioTop: document.getElementById('btnOpenStudioTop'),
       xUrlInput: document.getElementById('xUrlInput'),
-      btnPaste: document.getElementById('btnPaste'),
-      btnFetch: document.getElementById('btnFetch'),
-      fetchSpinner: document.getElementById('fetchSpinner'),
-      fetchBtnText: document.getElementById('fetchBtnText'),
-      statusText: document.getElementById('statusText'),
+      btnClearUrl: document.getElementById('btnClearUrl'),
+      btnPasteAndGo: document.getElementById('btnPasteAndGo'),
+      pasteGoLabel: document.getElementById('pasteGoLabel'),
       fileUpload: document.getElementById('fileUpload'),
-      stickerGrid: document.getElementById('stickerGrid'),
-      emptyState: document.getElementById('emptyState'),
-      packCountPill: document.getElementById('packCountPill'),
-      btnSelectAll: document.getElementById('btnSelectAll'),
-      btnClearAll: document.getElementById('btnClearAll'),
-      toggleOutline: document.getElementById('toggleOutline'),
-      toggleRounded: document.getElementById('toggleRounded'),
+      btnTryDemo: document.getElementById('btnTryDemo'),
+      inputCard: document.getElementById('inputCard'),
+      loadingCard: document.getElementById('loadingCard'),
+      btnCancelFetch: document.getElementById('btnCancelFetch'),
+      btnBackLanding: document.getElementById('btnBackLanding'),
+      modeStickerBtn: document.getElementById('modeStickerBtn'),
+      modeChatBtn: document.getElementById('modeChatBtn'),
+      sourceStrip: document.getElementById('sourceStrip'),
+      previewStage: document.getElementById('previewStage'),
+      chatPreviewStage: document.getElementById('chatPreviewStage'),
+      chatStickerPreviewImg: document.getElementById('chatStickerPreviewImg'),
+      editorCanvas: document.getElementById('editorCanvas'),
+      topTextInput: document.getElementById('topTextInput'),
+      bottomTextInput: document.getElementById('bottomTextInput'),
+      textSizeSlider: document.getElementById('textSizeSlider'),
+      btnAutoRemoveBg: document.getElementById('btnAutoRemoveBg'),
+      btnResetCutout: document.getElementById('btnResetCutout'),
+      toolTapColor: document.getElementById('toolTapColor'),
+      toolKeep: document.getElementById('toolKeep'),
+      toolErase: document.getElementById('toolErase'),
+      cutoutSliderLabel: document.getElementById('cutoutSliderLabel'),
+      cutoutSlider: document.getElementById('cutoutSlider'),
+      cutoutHelpText: document.getElementById('cutoutHelpText'),
+      btnToggleFill: document.getElementById('btnToggleFill'),
+      btnToggleBorder: document.getElementById('btnToggleBorder'),
+      btnToggleMirror: document.getElementById('btnToggleMirror'),
+      zoomSlider: document.getElementById('zoomSlider'),
+      packCountBadge: document.getElementById('packCountBadge'),
       packNameInput: document.getElementById('packNameInput'),
-      btnShareSingle: document.getElementById('btnShareSingle'),
-      btnAddToWhatsApp: document.getElementById('btnAddToWhatsApp'),
+      btnDirectPackExport: document.getElementById('btnDirectPackExport'),
+      btnMakeSticker: document.getElementById('btnMakeSticker'),
+      exportModal: document.getElementById('exportModal'),
+      btnCloseModal: document.getElementById('btnCloseModal'),
+      destWaBtn: document.getElementById('destWaBtn'),
+      destXBtn: document.getElementById('destXBtn'),
+      fmtPngBtn: document.getElementById('fmtPngBtn'),
+      fmtWebpBtn: document.getElementById('fmtWebpBtn'),
+      modalPreviewImg: document.getElementById('modalPreviewImg'),
+      modalSizeLabel: document.getElementById('modalSizeLabel'),
+      btnModalSave: document.getElementById('btnModalSave'),
+      btnModalShare: document.getElementById('btnModalShare'),
+      btnModalBulkPack: document.getElementById('btnModalBulkPack'),
       toast: document.getElementById('toast')
     };
 
@@ -319,16 +602,66 @@
       showToast._t = setTimeout(() => el.toast.classList.add('hidden'), 3000);
     }
 
-    // Hook for Android Share Intent (when sharing a link from X app directly into Squishstick)
+    function showView(name) {
+      state.view = name;
+      el.viewLanding.classList.toggle('hidden', name !== 'landing');
+      el.viewStudio.classList.toggle('hidden', name !== 'studio');
+      if (state.items.length > 0) el.btnOpenStudioTop.classList.remove('hidden');
+      if (name === 'studio') {
+        syncControlsToActiveItem();
+        renderSourceStrip();
+        renderActiveCanvas();
+      }
+    }
+
+    // Hook for Android Share Intent
     window.receiveSharedXUrl = function(url) {
       if (!url) return;
       el.xUrlInput.value = url;
-      fetchFromXUrl(url);
+      fetchXPost(url);
     };
 
-    function extractTweetInfo(url) {
-      const m = url.match(/(?:x\.com|twitter\.com)\/([^\/\s]+)\/status\/(\d+)/i);
-      return m ? { user: m[1], id: m[2] } : null;
+    function createWorkCanvas(img) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      const iw = img.naturalWidth || img.width || 512;
+      const ih = img.naturalHeight || img.height || 512;
+      const scale = Math.min(512 / iw, 512 / ih);
+      const dw = Math.round(iw * scale);
+      const dh = Math.round(ih * scale);
+      ctx.drawImage(img, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
+      return c;
+    }
+
+    function createItemObject(label, type, img, defaults = {}) {
+      const origCanvas = createWorkCanvas(img);
+      const workCanvas = createWorkCanvas(img);
+      return {
+        id: Math.random().toString(36).slice(2),
+        label,
+        type,
+        origCanvas,
+        workCanvas,
+        selected: true,
+        topText: defaults.topText || '',
+        bottomText: defaults.bottomText || '',
+        textColor: '#FFFFFF',
+        textSize: 46,
+        shape: defaults.shape || 'original',
+        fillMode: false,
+        border: defaults.border !== undefined ? defaults.border : true,
+        mirror: false,
+        bg: 'transparent',
+        zoom: 1,
+        panX: 0,
+        panY: 0
+      };
+    }
+
+    function currentItem() {
+      return state.items[state.activeIndex] || null;
     }
 
     function loadImage(src) {
@@ -336,7 +669,7 @@
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error('Load failed'));
+        img.onerror = () => reject(new Error('Image failed'));
         img.src = src;
       });
     }
@@ -351,13 +684,24 @@
       ctx.closePath();
     }
 
-    function createTweetCardCanvas(tweet) {
+    function heartPath(ctx, cx, cy, size) {
+      ctx.beginPath();
+      const topCurveHeight = size * 0.3;
+      ctx.moveTo(cx, cy + topCurveHeight);
+      ctx.bezierCurveTo(cx, cy, cx - size / 2, cy, cx - size / 2, cy + topCurveHeight);
+      ctx.bezierCurveTo(cx - size / 2, cy + (size + topCurveHeight) / 2, cx, cy + (size + topCurveHeight) / 1.35, cx, cy + size);
+      ctx.bezierCurveTo(cx, cy + (size + topCurveHeight) / 1.35, cx + size / 2, cy + (size + topCurveHeight) / 2, cx + size / 2, cy + topCurveHeight);
+      ctx.bezierCurveTo(cx + size / 2, cy, cx, cy, cx, cy + topCurveHeight);
+      ctx.closePath();
+    }
+
+    function buildTweetCardImage(tweet) {
       const c = document.createElement('canvas');
       c.width = 512;
       c.height = 512;
       const ctx = c.getContext('2d');
 
-      roundRectPath(ctx, 24, 56, 464, 400, 36);
+      roundRectPath(ctx, 20, 64, 472, 384, 36);
       ctx.fillStyle = '#0f172a';
       ctx.fill();
       ctx.lineWidth = 4;
@@ -365,145 +709,301 @@
       ctx.stroke();
 
       ctx.beginPath();
-      ctx.arc(82, 118, 28, 0, Math.PI * 2);
+      ctx.arc(78, 124, 26, 0, Math.PI * 2);
       ctx.fillStyle = '#0284c7';
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 24px sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 22px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText((tweet.authorName || 'X')[0].toUpperCase(), 82, 119);
+      ctx.fillText((tweet.authorName || 'X')[0].toUpperCase(), 78, 125);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 21px sans-serif';
-      ctx.fillText((tweet.authorName || 'X User').slice(0, 22), 124, 108);
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText((tweet.authorName || 'X User').slice(0, 22), 118, 114);
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 16px sans-serif';
-      ctx.fillText('@' + (tweet.handle || 'user').slice(0, 24), 124, 134);
+      ctx.font = '600 15px sans-serif';
+      ctx.fillText('@' + (tweet.handle || 'user').slice(0, 24), 118, 138);
 
       ctx.fillStyle = '#f1f5f9';
       ctx.font = '600 22px sans-serif';
-      const words = (tweet.text || '').split(/\s+/);
-      let line = '', y = 186, lines = 0;
+      const words = (tweet.text || 'Post from X').split(/\s+/);
+      let line = '', y = 190, lines = 0;
       for (const w of words) {
         const test = line + w + ' ';
-        if (ctx.measureText(test).width > 410 && line !== '') {
-          ctx.fillText(line.trim(), 54, y);
+        if (ctx.measureText(test).width > 416 && line !== '') {
+          ctx.fillText(line.trim(), 48, y);
           line = w + ' ';
           y += 32;
-          if (++lines >= 7) break;
+          if (++lines >= 6) break;
         } else {
           line = test;
         }
       }
-      if (lines < 7 && line.trim()) ctx.fillText(line.trim(), 54, y);
+      if (lines < 6 && line.trim()) ctx.fillText(line.trim(), 48, y);
 
       ctx.fillStyle = '#38bdf8';
       ctx.font = 'bold 15px sans-serif';
-      ctx.fillText('x.com/' + (tweet.handle || 'status'), 54, 424);
+      ctx.fillText('x.com/' + (tweet.handle || 'status'), 48, 418);
 
       const img = new Image();
       img.src = c.toDataURL('image/png');
       return new Promise(r => (img.onload = () => r(img)));
     }
 
-    async function renderStickerWebP(sourceImg, caption = '') {
+    function applyShapeClip(ctx, shape, pad, size) {
+      const box = size - pad * 2;
+      if (shape === 'circle') {
+        ctx.beginPath();
+        ctx.arc(size / 2, size / 2, box / 2, 0, Math.PI * 2);
+        ctx.closePath();
+      } else if (shape === 'heart') {
+        heartPath(ctx, size / 2, pad + 12, box - 12);
+      } else if (shape === 'rounded') {
+        roundRectPath(ctx, pad, pad, box, box, 64);
+      } else {
+        roundRectPath(ctx, pad, pad, box, box, 18);
+      }
+    }
+
+    function renderItemToCanvas(item, targetCanvas) {
       const size = 512;
-      const pad = state.outline ? 24 : 12;
-      const maxBox = size - pad * 2;
-      const iw = sourceImg.naturalWidth || sourceImg.width || 512;
-      const ih = sourceImg.naturalHeight || sourceImg.height || 512;
-      const scale = Math.min(maxBox / iw, maxBox / ih);
-      const dw = Math.round(iw * scale);
-      const dh = Math.round(ih * scale);
-      const dx = Math.round((size - dw) / 2);
-      const dy = Math.round((size - dh) / 2);
-      const radius = state.rounded ? 42 : 0;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
+      const ctx = targetCanvas.getContext('2d');
       ctx.clearRect(0, 0, size, size);
+      if (!item) return;
 
-      if (state.outline) {
+      const pad = item.border ? 26 : 10;
+      const box = size - pad * 2;
+
+      if (item.border) {
         ctx.save();
-        roundRectPath(ctx, dx - 10, dy - 10, dw + 20, dh + 20, radius + 8);
-        ctx.fillStyle = '#ffffff';
+        applyShapeClip(ctx, item.shape, pad - 12, size);
+        ctx.fillStyle = '#FFFFFF';
         ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 12;
         ctx.shadowOffsetY = 4;
         ctx.fill();
         ctx.restore();
       }
 
       ctx.save();
-      roundRectPath(ctx, dx, dy, dw, dh, radius);
+      applyShapeClip(ctx, item.shape, pad, size);
       ctx.clip();
-      ctx.drawImage(sourceImg, dx, dy, dw, dh);
+
+      if (item.bg && item.bg !== 'transparent') {
+        ctx.fillStyle = item.bg;
+        ctx.fillRect(0, 0, size, size);
+      }
+
+      ctx.translate(size / 2 + item.panX, size / 2 + item.panY);
+      if (item.mirror) ctx.scale(-1, 1);
+      const baseScale = item.fillMode ? 1.18 : (box / 512);
+      const totalScale = baseScale * item.zoom;
+      ctx.scale(totalScale, totalScale);
+      ctx.drawImage(item.workCanvas, -256, -256);
       ctx.restore();
 
-      if (caption && caption.trim()) {
-        const text = caption.trim().toUpperCase().slice(0, 24);
+      const drawCaption = (txt, yPos, baseline) => {
+        if (!txt || !txt.trim()) return;
+        const clean = txt.trim();
         ctx.save();
-        ctx.font = '800 32px "Fredoka", sans-serif';
+        ctx.font = `800 ${item.textSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.lineWidth = 8;
+        ctx.textBaseline = baseline;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(7, Math.round(item.textSize * 0.22));
         ctx.strokeStyle = '#0f172a';
-        ctx.strokeText(text, size / 2, size - 20);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(text, size / 2, size - 20);
+        ctx.strokeText(clean, size / 2, yPos, size - 44);
+        ctx.fillStyle = item.textColor || '#FFFFFF';
+        ctx.fillText(clean, size / 2, yPos, size - 44);
         ctx.restore();
-      }
+      };
 
-      let quality = 0.9;
-      let blob = await new Promise(r => canvas.toBlob(r, 'image/webp', quality));
-      while (blob && blob.size > 96 * 1024 && quality > 0.35) {
-        quality -= 0.1;
-        blob = await new Promise(r => canvas.toBlob(r, 'image/webp', quality));
-      }
+      drawCaption(item.topText, 30, 'top');
+      drawCaption(item.bottomText, size - 26, 'bottom');
+    }
 
-      const dataUrl = await new Promise(r => {
-        const reader = new FileReader();
-        reader.onloadend = () => r(reader.result);
-        reader.readAsDataURL(blob);
+    function renderActiveCanvas() {
+      const item = currentItem();
+      renderItemToCanvas(item, el.editorCanvas);
+      if (state.mode === 'chat') {
+        el.chatStickerPreviewImg.src = el.editorCanvas.toDataURL('image/png');
+      }
+      updatePackCount();
+    }
+
+    function renderSourceStrip() {
+      el.sourceStrip.innerHTML = state.items.map((it, idx) => {
+        const active = idx === state.activeIndex;
+        return `
+          <div data-idx="${idx}" class="source-pill clay-pill ${active ? 'active' : ''} px-3 py-1.5 flex items-center gap-2 shrink-0 cursor-pointer">
+            <span class="text-xs font-extrabold">${it.label}</span>
+            <button type="button" data-check="${idx}" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${it.selected ? 'bg-white text-emerald-600' : 'bg-slate-200 text-slate-400'}">
+              ${it.selected ? '✓' : ''}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      el.sourceStrip.querySelectorAll('.source-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          state.activeIndex = Number(pill.dataset.idx);
+          syncControlsToActiveItem();
+          renderSourceStrip();
+          renderActiveCanvas();
+        });
       });
 
+      el.sourceStrip.querySelectorAll('button[data-check]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const idx = Number(btn.dataset.check);
+          state.items[idx].selected = !state.items[idx].selected;
+          renderSourceStrip();
+          updatePackCount();
+        });
+      });
+    }
+
+    function syncControlsToActiveItem() {
+      const it = currentItem();
+      if (!it) return;
+      el.topTextInput.value = it.topText;
+      el.bottomTextInput.value = it.bottomText;
+      el.textSizeSlider.value = it.textSize;
+      el.zoomSlider.value = it.zoom;
+      el.btnToggleFill.classList.toggle('active', it.fillMode);
+      el.btnToggleBorder.classList.toggle('active', it.border);
+      el.btnToggleMirror.classList.toggle('active', it.mirror);
+      document.querySelectorAll('.shape-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.shape === it.shape);
+      });
+    }
+
+    function updatePackCount() {
+      const count = state.items.filter(i => i.selected).length;
+      el.packCountBadge.textContent = `${count} in pack`;
+    }
+
+    function floodEraseAt(item, startX, startY, tolerance) {
+      const ctx = item.workCanvas.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, 512, 512);
+      const data = imgData.data;
+      const sx = Math.max(0, Math.min(511, Math.round(startX)));
+      const sy = Math.max(0, Math.min(511, Math.round(startY)));
+      const idx0 = (sy * 512 + sx) * 4;
+      const r0 = data[idx0], g0 = data[idx0 + 1], b0 = data[idx0 + 2], a0 = data[idx0 + 3];
+      if (a0 === 0) return;
+
+      const visited = new Uint8Array(512 * 512);
+      const stack = [sx + sy * 512];
+      const maxDist = tolerance * 2.6;
+
+      while (stack.length > 0) {
+        const p = stack.pop();
+        if (visited[p]) continue;
+        visited[p] = 1;
+        const i = p * 4;
+        const dist = Math.hypot(data[i] - r0, data[i + 1] - g0, data[i + 2] - b0);
+        if (dist <= maxDist) {
+          data[i + 3] = 0;
+          const x = p % 512;
+          const y = (p / 512) | 0;
+          if (x > 0) stack.push(p - 1);
+          if (x < 511) stack.push(p + 1);
+          if (y > 0) stack.push(p - 512);
+          if (y < 511) stack.push(p + 512);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function brushStrokeAt(item, x, y, radius, restore) {
+      const wCtx = item.workCanvas.getContext('2d');
+      if (!restore) {
+        wCtx.save();
+        wCtx.globalCompositeOperation = 'destination-out';
+        wCtx.beginPath();
+        wCtx.arc(x, y, radius, 0, Math.PI * 2);
+        wCtx.fill();
+        wCtx.restore();
+      } else {
+        wCtx.save();
+        wCtx.beginPath();
+        wCtx.arc(x, y, radius, 0, Math.PI * 2);
+        wCtx.clip();
+        wCtx.drawImage(item.origCanvas, 0, 0);
+        wCtx.restore();
+      }
+    }
+
+    let isPointerDown = false;
+    let lastPtr = { x: 0, y: 0 };
+
+    function getCanvasCoords(e) {
+      const rect = el.editorCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return {
-        blob,
-        dataUrl,
-        sizeKB: Math.max(1, Math.round(blob.size / 1024))
+        x: ((clientX - rect.left) / rect.width) * 512,
+        y: ((clientY - rect.top) / rect.height) * 512
       };
     }
 
-    async function rerenderAll() {
-      for (const item of state.items) {
-        const res = await renderStickerWebP(item.sourceImg, item.caption);
-        item.webpBlob = res.blob;
-        item.dataUrl = res.dataUrl;
-        item.sizeKB = res.sizeKB;
-      }
-      renderGrid();
-    }
+    el.editorCanvas.addEventListener('pointerdown', e => {
+      const it = currentItem();
+      if (!it) return;
+      isPointerDown = true;
+      const pt = getCanvasCoords(e);
+      lastPtr = pt;
 
-    async function fetchFromXUrl(rawUrl) {
-      const info = extractTweetInfo(rawUrl);
-      if (!info) {
+      if (state.activeTab === 'cutout') {
+        if (state.cutoutTool === 'tap') {
+          floodEraseAt(it, pt.x, pt.y, state.cutoutStrength);
+          renderActiveCanvas();
+        } else {
+          brushStrokeAt(it, pt.x, pt.y, state.cutoutStrength * 0.7, state.cutoutTool === 'keep');
+          renderActiveCanvas();
+        }
+      }
+    });
+
+    el.editorCanvas.addEventListener('pointermove', e => {
+      if (!isPointerDown) return;
+      const it = currentItem();
+      if (!it) return;
+      const pt = getCanvasCoords(e);
+
+      if (state.activeTab === 'cutout' && state.cutoutTool !== 'tap') {
+        brushStrokeAt(it, pt.x, pt.y, state.cutoutStrength * 0.7, state.cutoutTool === 'keep');
+        renderActiveCanvas();
+      } else if (state.activeTab !== 'cutout') {
+        it.panX += (pt.x - lastPtr.x);
+        it.panY += (pt.y - lastPtr.y);
+        renderActiveCanvas();
+      }
+      lastPtr = pt;
+    });
+
+    window.addEventListener('pointerup', () => { isPointerDown = false; });
+
+    async function fetchXPost(rawUrl) {
+      const match = rawUrl.match(/(?:x\.com|twitter\.com)\/([^\/\s]+)\/status\/(\d+)/i);
+      if (!match) {
         showToast('Paste a valid x.com or twitter.com post link');
         return;
       }
 
-      el.btnFetch.disabled = true;
-      el.fetchSpinner.classList.remove('hidden');
-      el.fetchBtnText.textContent = 'Fetching...';
-      el.statusText.textContent = 'Fetching media from X post...';
+      const [, user, id] = match;
+      state.fetchAborted = false;
+      el.inputCard.classList.add('hidden');
+      el.loadingCard.classList.remove('hidden');
 
       try {
         let tweet = null;
         try {
-          const r = await fetch(`https://api.fxtwitter.com/${info.user}/status/${info.id}`);
+          const r = await fetch(`https://api.fxtwitter.com/${user}/status/${id}`);
           if (r.ok) {
             const d = await r.json();
             if (d?.tweet) {
@@ -512,8 +1012,9 @@
                 d.tweet.media.videos.forEach(v => v.thumbnail_url && photos.push(v.thumbnail_url));
               }
               tweet = {
-                authorName: d.tweet.author?.name || info.user,
-                handle: d.tweet.author?.screen_name || info.user,
+                authorName: d.tweet.author?.name || user,
+                handle: d.tweet.author?.screen_name || user,
+                avatar: d.tweet.author?.avatar_url || '',
                 text: d.tweet.text || '',
                 photos
               };
@@ -522,269 +1023,431 @@
         } catch (_) {}
 
         if (!tweet) {
-          const r2 = await fetch(`https://api.vxtwitter.com/${info.user}/status/${info.id}`);
+          const r2 = await fetch(`https://api.vxtwitter.com/${user}/status/${id}`);
           if (r2.ok) {
             const d2 = await r2.json();
             tweet = {
-              authorName: d2.user_name || info.user,
-              handle: d2.user_screen_name || info.user,
+              authorName: d2.user_name || user,
+              handle: d2.user_screen_name || user,
+              avatar: d2.user_profile_image_url || '',
               text: d2.text || '',
               photos: d2.mediaURLs || []
             };
           }
         }
 
-        if (!tweet) throw new Error('Fetch failed');
+        if (state.fetchAborted) return;
+        if (!tweet) throw new Error('Post unavailable');
 
-        const loaded = [];
+        const loadedItems = [];
         for (let i = 0; i < tweet.photos.length; i++) {
           try {
-            loaded.push(await loadImage(tweet.photos[i]));
+            const img = await loadImage(tweet.photos[i]);
+            loadedItems.push(createItemObject(`Photo ${i + 1}`, 'photo', img));
           } catch (_) {
             try {
-              loaded.push(await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(tweet.photos[i])}&output=png`));
+              const img = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(tweet.photos[i])}&output=png`);
+              loadedItems.push(createItemObject(`Photo ${i + 1}`, 'photo', img));
             } catch (__) {}
           }
         }
-        loaded.push(await createTweetCardCanvas(tweet));
 
-        for (const img of loaded) {
-          const rendered = await renderStickerWebP(img, '');
-          state.items.unshift({
-            id: Math.random().toString(36).slice(2),
-            sourceImg: img,
-            webpBlob: rendered.blob,
-            dataUrl: rendered.dataUrl,
-            sizeKB: rendered.sizeKB,
-            selected: true,
-            caption: ''
-          });
+        const postImg = await buildTweetCardImage(tweet);
+        loadedItems.push(createItemObject('The post', 'post', postImg, { border: false }));
+
+        if (tweet.avatar) {
+          try {
+            const avImg = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(tweet.avatar)}&output=png`);
+            loadedItems.push(createItemObject('Avatar', 'avatar', avImg, { shape: 'circle' }));
+          } catch (_) {}
         }
 
-        el.statusText.textContent = `Loaded ${loaded.length} sticker(s) from @${tweet.handle}`;
-        showToast(`Fetched ${loaded.length} sticker(s)!`);
-        renderGrid();
+        state.items = loadedItems;
+        state.activeIndex = 0;
+        showView('studio');
+        showToast(`Loaded ${loadedItems.length} sticker source(s)!`);
       } catch (_) {
-        el.statusText.textContent = 'Could not fetch X link. Tap + Photos to import local images.';
-        showToast('Could not fetch X link');
+        if (!state.fetchAborted) showToast('Could not fetch post. Try Upload file or Demo!');
       } finally {
-        el.btnFetch.disabled = false;
-        el.fetchSpinner.classList.add('hidden');
-        el.fetchBtnText.textContent = 'Fetch Stickers';
+        el.loadingCard.classList.add('hidden');
+        el.inputCard.classList.remove('hidden');
       }
     }
 
-    async function handleFiles(files) {
-      let added = 0;
-      for (const f of files) {
-        if (!f.type.startsWith('image/')) continue;
-        const url = URL.createObjectURL(f);
-        try {
-          const img = await loadImage(url);
-          const rendered = await renderStickerWebP(img, '');
-          state.items.unshift({
-            id: Math.random().toString(36).slice(2),
-            sourceImg: img,
-            webpBlob: rendered.blob,
-            dataUrl: rendered.dataUrl,
-            sizeKB: rendered.sizeKB,
-            selected: true,
-            caption: ''
-          });
-          added++;
-        } catch (_) {}
-      }
-      if (added > 0) {
-        showToast(`Added ${added} photo(s)!`);
-        renderGrid();
-      }
-    }
+    async function loadDemoStickers() {
+      const demos = [
+        { label: 'Photo 1', bg1: '#fef3c7', bg2: '#fde68a', emoji: '😼', top: 'NAJIS BGT', bottom: 'GUE LIATNYA', shape: 'original' },
+        { label: 'Photo 2', bg1: '#e0f2fe', bg2: '#bae6fd', emoji: '😑', top: 'gak jelas', bottom: 'sumpah gak jelas', shape: 'rounded' },
+        { label: 'The post', bg1: '#0f172a', bg2: '#1e293b', emoji: '𝕏', top: '', bottom: 'Dihh', shape: 'rounded' },
+        { label: 'Avatar', bg1: '#fce7f3', bg2: '#fbcfe8', emoji: '🥺', top: '', bottom: '', shape: 'circle' }
+      ];
 
-    function renderGrid() {
-      const selected = state.items.filter(i => i.selected);
-      el.packCountPill.textContent = `${selected.length} Selected`;
+      const built = [];
+      for (const d of demos) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 512, 512);
+        g.addColorStop(0, d.bg1);
+        g.addColorStop(1, d.bg2);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.font = '210px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(d.emoji, 256, 256);
 
-      if (state.items.length === 0) {
-        el.stickerGrid.innerHTML = '';
-        el.emptyState.classList.remove('hidden');
-        return;
+        const img = new Image();
+        img.src = c.toDataURL('image/png');
+        await new Promise(r => (img.onload = r));
+        built.push(createItemObject(d.label, 'demo', img, { topText: d.top, bottomText: d.bottom, shape: d.shape }));
       }
 
-      el.emptyState.classList.add('hidden');
-      el.stickerGrid.innerHTML = state.items.map(item => `
-        <div data-id="${item.id}" class="sticker-tile p-2.5 cursor-pointer flex flex-col justify-between ${item.selected ? 'selected' : 'opacity-70'}">
-          <div class="relative aspect-square rounded-2xl checker-bg overflow-hidden flex items-center justify-center p-1.5">
-            <img src="${item.dataUrl}" class="w-full h-full object-contain pointer-events-none" />
-            <div class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shadow ${item.selected ? 'bg-emerald-500 text-white' : 'bg-white/90 text-slate-400'}">
-              ${item.selected ? '✓' : ''}
-            </div>
-            <span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold">
-              ${item.sizeKB} KB
-            </span>
-          </div>
-          <div class="mt-2" onclick="event.stopPropagation()">
-            <input
-              type="text"
-              data-cap="${item.id}"
-              value="${item.caption.replace(/"/g, '&quot;')}"
-              placeholder="Caption..."
-              maxlength="24"
-              class="w-full px-2.5 py-1 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 outline-none focus:bg-white"
-            />
-          </div>
-        </div>
-      `).join('');
-
-      el.stickerGrid.querySelectorAll('.sticker-tile').forEach(card => {
-        card.addEventListener('click', () => {
-          const item = state.items.find(i => i.id === card.dataset.id);
-          if (item) {
-            item.selected = !item.selected;
-            renderGrid();
-          }
-        });
-      });
-
-      el.stickerGrid.querySelectorAll('input[data-cap]').forEach(inp => {
-        inp.addEventListener('change', async (e) => {
-          const item = state.items.find(i => i.id === inp.dataset.cap);
-          if (item) {
-            item.caption = e.target.value;
-            const res = await renderStickerWebP(item.sourceImg, item.caption);
-            item.webpBlob = res.blob;
-            item.dataUrl = res.dataUrl;
-            item.sizeKB = res.sizeKB;
-            renderGrid();
-          }
-        });
-      });
+      state.items = built;
+      state.activeIndex = 0;
+      showView('studio');
+      showToast('Demo stickers ready!');
     }
 
-    function generateTrayBase64(firstItem) {
-      const c = document.createElement('canvas');
-      c.width = 96;
-      c.height = 96;
-      c.getContext('2d').drawImage(firstItem.sourceImg, 8, 8, 80, 80);
-      return c.toDataURL('image/png');
+    async function renderCompliantBlob(item, format = 'webp') {
+      const off = document.createElement('canvas');
+      off.width = 512;
+      off.height = 512;
+      renderItemToCanvas(item, off);
+
+      if (format === 'png') {
+        const blob = await new Promise(r => off.toBlob(r, 'image/png'));
+        return { blob, ext: 'png', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
+      }
+
+      let q = 0.9;
+      let blob = await new Promise(r => off.toBlob(r, 'image/webp', q));
+      while (blob && blob.size > 96 * 1024 && q > 0.35) {
+        q -= 0.1;
+        blob = await new Promise(r => off.toBlob(r, 'image/webp', q));
+      }
+      return { blob, ext: 'webp', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
     }
 
-    // DIRECT WHATSAPP IMPORT (Uses native StickerContentProvider in APK, or .wastickers fallback on web)
-    async function handleAddToWhatsApp() {
+    async function openExportModal() {
+      const it = currentItem();
+      if (!it) return;
+      const res = await renderCompliantBlob(it, state.exportFormat);
+      if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
+      state.finalBlob = res.blob;
+      state.finalUrl = URL.createObjectURL(res.blob);
+      el.modalPreviewImg.src = state.finalUrl;
+      el.modalSizeLabel.textContent = `✓ Ready! ${res.sizeKB} KB`;
+      el.exportModal.classList.remove('hidden');
+      el.exportModal.classList.add('flex');
+    }
+
+    function triggerDownload(blob, filename) {
+      const a = document.createElement('a');
+      const u = URL.createObjectURL(blob);
+      a.href = u;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 3000);
+    }
+
+    async function exportBulkWhatsAppPack() {
       const selected = state.items.filter(i => i.selected);
       if (selected.length === 0) {
-        showToast('Select at least 1 sticker first!');
+        showToast('Select at least 1 sticker in the top bar!');
         return;
       }
 
-      // WhatsApp enforces 3 to 30 stickers per pack; auto-pad if user picked 1 or 2
       const packItems = [...selected].slice(0, 30);
-      while (packItems.length < 3) {
-        packItems.push(packItems[0]);
+      while (packItems.length < 3) packItems.push(packItems[0]);
+
+      const packName = (el.packNameInput.value || 'Squishstick Pack').trim();
+      const trayCanvas = document.createElement('canvas');
+      trayCanvas.width = 96;
+      trayCanvas.height = 96;
+      const firstRendered = document.createElement('canvas');
+      firstRendered.width = 512;
+      firstRendered.height = 512;
+      renderItemToCanvas(packItems[0], firstRendered);
+      trayCanvas.getContext('2d').drawImage(firstRendered, 6, 6, 84, 84);
+      const trayBase64 = trayCanvas.toDataURL('image/png');
+
+      const stickersBase64 = [];
+      const webpBlobs = [];
+      for (const item of packItems) {
+        const res = await renderCompliantBlob(item, 'webp');
+        webpBlobs.push(res.blob);
+        const b64 = await new Promise(r => {
+          const reader = new FileReader();
+          reader.onloadend = () => r(reader.result);
+          reader.readAsDataURL(res.blob);
+        });
+        stickersBase64.push(b64);
       }
 
-      const trayBase64 = generateTrayBase64(packItems[0]);
-      const packName = (el.packNameInput.value || 'X Meme Pack').trim();
-
-      if (isNativeAPK) {
-        const payload = JSON.stringify({
+      // Direct native Android APK bridge
+      if (typeof window.AndroidWhatsAppBridge !== 'undefined') {
+        window.AndroidWhatsAppBridge.importStickerPack(JSON.stringify({
           packName,
           publisher: 'Squishstick',
           trayBase64,
-          stickersBase64: packItems.map(i => i.dataUrl)
-        });
-        window.AndroidWhatsAppBridge.importStickerPack(payload);
+          stickersBase64
+        }));
         return;
       }
 
-      // Web browser fallback: generate .wastickers pack
+      // Web fallback (.wastickers)
       const zip = new JSZip();
       zip.file('title.txt', packName);
       zip.file('author.txt', 'Squishstick');
       zip.file('tray.png', trayBase64.split(',')[1], { base64: true });
-      packItems.forEach((item, idx) => zip.file(`${idx + 1}.webp`, item.webpBlob));
-      const blob = await zip.generateAsync({ type: 'blob' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'squishstick-pack.wastickers';
-      a.click();
-      showToast('Downloaded squishstick-pack.wastickers');
+      webpBlobs.forEach((b, idx) => zip.file(`${idx + 1}.webp`, b));
+
+      const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/octet-stream' });
+      const slug = packName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'squishstick';
+      triggerDownload(blob, `${slug}.wastickers`);
+      showToast(`Exported ${slug}.wastickers (${packItems.length} stickers)`);
     }
 
-    async function handleShareSingle() {
-      const selected = state.items.filter(i => i.selected);
-      if (selected.length === 0) {
-        showToast('Select a sticker first!');
-        return;
-      }
+    el.xUrlInput.addEventListener('input', () => {
+      const hasVal = el.xUrlInput.value.trim().length > 0;
+      el.btnClearUrl.classList.toggle('hidden', !hasVal);
+      el.pasteGoLabel.textContent = hasVal ? 'Fetch stickers' : 'Paste link & go';
+    });
 
-      if (isNativeAPK) {
-        window.AndroidWhatsAppBridge.shareSingleWebp(selected[0].dataUrl);
-        return;
-      }
+    el.btnClearUrl.addEventListener('click', () => {
+      el.xUrlInput.value = '';
+      el.btnClearUrl.classList.add('hidden');
+      el.pasteGoLabel.textContent = 'Paste link & go';
+    });
 
-      const file = new File([selected[0].webpBlob], 'sticker.webp', { type: 'image/webp' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); } catch (_) {}
-      } else {
-        const a = document.createElement('a');
-        a.href = selected[0].dataUrl;
-        a.download = 'sticker.webp';
-        a.click();
+    el.btnPasteAndGo.addEventListener('click', async () => {
+      let url = el.xUrlInput.value.trim();
+      if (!url) {
+        try {
+          url = (await navigator.clipboard.readText()).trim();
+          el.xUrlInput.value = url;
+        } catch (_) {
+          el.xUrlInput.focus();
+          showToast('Paste an X link in the box above');
+          return;
+        }
       }
-    }
+      if (url) fetchXPost(url);
+    });
 
-    el.btnPaste.addEventListener('click', async () => {
-      try {
-        const t = await navigator.clipboard.readText();
-        if (t) el.xUrlInput.value = t.trim();
-      } catch (_) {
-        el.xUrlInput.focus();
+    el.btnCancelFetch.addEventListener('click', () => {
+      state.fetchAborted = true;
+      el.loadingCard.classList.add('hidden');
+      el.inputCard.classList.remove('hidden');
+    });
+
+    el.fileUpload.addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const added = [];
+      for (let i = 0; i < files.length; i++) {
+        if (!files[i].type.startsWith('image/')) continue;
+        try {
+          const img = await loadImage(URL.createObjectURL(files[i]));
+          added.push(createItemObject(`Photo ${state.items.length + added.length + 1}`, 'photo', img));
+        } catch (_) {}
+      }
+      if (added.length > 0) {
+        state.items.push(...added);
+        state.activeIndex = state.items.length - added.length;
+        showView('studio');
+        showToast(`Added ${added.length} image(s)!`);
       }
     });
 
-    el.btnFetch.addEventListener('click', () => fetchFromXUrl(el.xUrlInput.value.trim()));
-    el.fileUpload.addEventListener('change', e => handleFiles(e.target.files));
-    el.btnSelectAll.addEventListener('click', () => { state.items.forEach(i => i.selected = true); renderGrid(); });
-    el.btnClearAll.addEventListener('click', () => { state.items.forEach(i => i.selected = false); renderGrid(); });
-    el.toggleOutline.addEventListener('click', () => { state.outline = !state.outline; el.toggleOutline.classList.toggle('on', state.outline); rerenderAll(); });
-    el.toggleRounded.addEventListener('click', () => { state.rounded = !state.rounded; el.toggleRounded.classList.toggle('on', state.rounded); rerenderAll(); });
-    el.btnAddToWhatsApp.addEventListener('click', handleAddToWhatsApp);
-    el.btnShareSingle.addEventListener('click', handleShareSingle);
+    el.btnTryDemo.addEventListener('click', loadDemoStickers);
+    el.btnOpenStudioTop.addEventListener('click', () => showView('studio'));
+    el.btnBackLanding.addEventListener('click', () => showView('landing'));
 
-    // Load 3 starter clay stickers so user can test 1-tap WhatsApp import immediately
-    (async function bootStarter() {
-      const starters = [
-        { c1: '#38bdf8', c2: '#0284c7', e: '😭', t: 'ME RN' },
-        { c1: '#4ade80', c2: '#16a34a', e: '🔥', t: 'SO REAL' },
-        { c1: '#f472b6', c2: '#db2777', e: '💀', t: 'BRO WHAT' }
-      ];
-      for (const s of starters) {
-        const c = document.createElement('canvas');
-        c.width = 460; c.height = 460;
-        const ctx = c.getContext('2d');
-        const g = ctx.createLinearGradient(0, 0, 460, 460);
-        g.addColorStop(0, s.c1); g.addColorStop(1, s.c2);
-        ctx.fillStyle = g; ctx.fillRect(0, 0, 460, 460);
-        ctx.font = '180px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(s.e, 230, 200);
-        ctx.font = '800 44px sans-serif'; ctx.fillStyle = '#fff';
-        ctx.fillText(s.t, 230, 365);
-        const img = new Image();
-        img.src = c.toDataURL('image/png');
-        await new Promise(r => img.onload = r);
-        const res = await renderStickerWebP(img, '');
-        state.items.push({
-          id: Math.random().toString(36).slice(2),
-          sourceImg: img,
-          webpBlob: res.blob,
-          dataUrl: res.dataUrl,
-          sizeKB: res.sizeKB,
-          selected: true,
-          caption: ''
+    el.modeStickerBtn.addEventListener('click', () => {
+      state.mode = 'sticker';
+      el.modeStickerBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-500 text-white shadow';
+      el.modeChatBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold text-slate-600';
+      el.previewStage.classList.remove('hidden');
+      el.chatPreviewStage.classList.add('hidden');
+    });
+
+    el.modeChatBtn.addEventListener('click', () => {
+      state.mode = 'chat';
+      el.modeChatBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-emerald-500 text-white shadow';
+      el.modeStickerBtn.className = 'px-3.5 py-1.5 rounded-full text-xs font-extrabold text-slate-600';
+      el.previewStage.classList.add('hidden');
+      el.chatPreviewStage.classList.remove('hidden');
+      renderActiveCanvas();
+    });
+
+    document.querySelectorAll('.studio-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.activeTab = tab.dataset.tab;
+        document.querySelectorAll('.studio-tab').forEach(t => {
+          t.classList.toggle('active', t === tab);
+          t.classList.toggle('text-slate-700', t !== tab);
         });
+        document.getElementById('panelText').classList.toggle('hidden', state.activeTab !== 'text');
+        document.getElementById('panelCutout').classList.toggle('hidden', state.activeTab !== 'cutout');
+        document.getElementById('panelShape').classList.toggle('hidden', state.activeTab !== 'shape');
+        document.getElementById('panelPack').classList.toggle('hidden', state.activeTab !== 'pack');
+      });
+    });
+
+    el.topTextInput.addEventListener('input', () => { const it = currentItem(); if (it) { it.topText = el.topTextInput.value; renderActiveCanvas(); } });
+    el.bottomTextInput.addEventListener('input', () => { const it = currentItem(); if (it) { it.bottomText = el.bottomTextInput.value; renderActiveCanvas(); } });
+    el.textSizeSlider.addEventListener('input', () => { const it = currentItem(); if (it) { it.textSize = Number(el.textSizeSlider.value); renderActiveCanvas(); } });
+
+    document.querySelectorAll('#presetChips button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = currentItem();
+        if (!it) return;
+        it.bottomText = btn.dataset.preset;
+        el.bottomTextInput.value = it.bottomText;
+        renderActiveCanvas();
+      });
+    });
+
+    document.querySelectorAll('button[data-textcolor]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = currentItem();
+        if (!it) return;
+        it.textColor = btn.dataset.textcolor;
+        renderActiveCanvas();
+      });
+    });
+
+    function setCutoutTool(tool) {
+      state.cutoutTool = tool;
+      el.toolTapColor.classList.toggle('active', tool === 'tap');
+      el.toolKeep.classList.toggle('active', tool === 'keep');
+      el.toolErase.classList.toggle('active', tool === 'erase');
+      el.cutoutSliderLabel.textContent = tool === 'tap' ? 'Strength' : 'Brush size';
+      el.cutoutHelpText.textContent = tool === 'tap'
+        ? 'Tap any background color on the picture above to erase it.'
+        : 'Paint directly on the picture above to restore or erase.';
+    }
+
+    el.toolTapColor.addEventListener('click', () => setCutoutTool('tap'));
+    el.toolKeep.addEventListener('click', () => setCutoutTool('keep'));
+    el.toolErase.addEventListener('click', () => setCutoutTool('erase'));
+    el.cutoutSlider.addEventListener('input', () => { state.cutoutStrength = Number(el.cutoutSlider.value); });
+
+    el.btnAutoRemoveBg.addEventListener('click', () => {
+      const it = currentItem();
+      if (!it) return;
+      const tol = state.cutoutStrength;
+      floodEraseAt(it, 4, 4, tol);
+      floodEraseAt(it, 507, 4, tol);
+      floodEraseAt(it, 4, 507, tol);
+      floodEraseAt(it, 507, 507, tol);
+      renderActiveCanvas();
+      showToast('Auto-removed edge background');
+    });
+
+    el.btnResetCutout.addEventListener('click', () => {
+      const it = currentItem();
+      if (!it) return;
+      const ctx = it.workCanvas.getContext('2d');
+      ctx.clearRect(0, 0, 512, 512);
+      ctx.drawImage(it.origCanvas, 0, 0);
+      renderActiveCanvas();
+      showToast('Cutout reset');
+    });
+
+    document.querySelectorAll('.shape-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = currentItem();
+        if (!it) return;
+        it.shape = btn.dataset.shape;
+        syncControlsToActiveItem();
+        renderActiveCanvas();
+      });
+    });
+
+    el.btnToggleFill.addEventListener('click', () => { const it = currentItem(); if (it) { it.fillMode = !it.fillMode; syncControlsToActiveItem(); renderActiveCanvas(); } });
+    el.btnToggleBorder.addEventListener('click', () => { const it = currentItem(); if (it) { it.border = !it.border; syncControlsToActiveItem(); renderActiveCanvas(); } });
+    el.btnToggleMirror.addEventListener('click', () => { const it = currentItem(); if (it) { it.mirror = !it.mirror; syncControlsToActiveItem(); renderActiveCanvas(); } });
+    el.zoomSlider.addEventListener('input', () => { const it = currentItem(); if (it) { it.zoom = Number(el.zoomSlider.value); renderActiveCanvas(); } });
+
+    document.querySelectorAll('button[data-bg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const it = currentItem();
+        if (!it) return;
+        it.bg = btn.dataset.bg;
+        renderActiveCanvas();
+      });
+    });
+
+    el.btnMakeSticker.addEventListener('click', openExportModal);
+    el.btnCloseModal.addEventListener('click', () => {
+      el.exportModal.classList.add('hidden');
+      el.exportModal.classList.remove('flex');
+    });
+
+    el.destWaBtn.addEventListener('click', () => {
+      state.exportDest = 'whatsapp';
+      state.exportFormat = 'webp';
+      el.destWaBtn.classList.add('active');
+      el.destXBtn.classList.remove('active');
+      el.fmtWebpBtn.classList.add('active');
+      el.fmtPngBtn.classList.remove('active');
+      openExportModal();
+    });
+
+    el.destXBtn.addEventListener('click', () => {
+      state.exportDest = 'x';
+      state.exportFormat = 'png';
+      el.destXBtn.classList.add('active');
+      el.destWaBtn.classList.remove('active');
+      el.fmtPngBtn.classList.add('active');
+      el.fmtWebpBtn.classList.remove('active');
+      openExportModal();
+    });
+
+    el.fmtPngBtn.addEventListener('click', () => {
+      state.exportFormat = 'png';
+      el.fmtPngBtn.classList.add('active');
+      el.fmtWebpBtn.classList.remove('active');
+      openExportModal();
+    });
+
+    el.fmtWebpBtn.addEventListener('click', () => {
+      state.exportFormat = 'webp';
+      el.fmtWebpBtn.classList.add('active');
+      el.fmtPngBtn.classList.remove('active');
+      openExportModal();
+    });
+
+    el.btnModalSave.addEventListener('click', () => {
+      if (!state.finalBlob) return;
+      triggerDownload(state.finalBlob, `squishstick.${state.exportFormat}`);
+      showToast(`Saved squishstick.${state.exportFormat}`);
+    });
+
+    el.btnModalShare.addEventListener('click', async () => {
+      if (!state.finalBlob) return;
+      if (typeof window.AndroidWhatsAppBridge !== 'undefined' && state.exportFormat === 'webp') {
+        const reader = new FileReader();
+        reader.onloadend = () => window.AndroidWhatsAppBridge.shareSingleWebp(reader.result);
+        reader.readAsDataURL(state.finalBlob);
+        return;
       }
-      renderGrid();
-    })();
+
+      const file = new File([state.finalBlob], `squishstick.${state.exportFormat}`, { type: state.finalBlob.type });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Squishstick' }); return; } catch (_) {}
+      }
+      triggerDownload(state.finalBlob, `squishstick.${state.exportFormat}`);
+    });
+
+    el.btnModalBulkPack.addEventListener('click', exportBulkWhatsAppPack);
+    el.btnDirectPackExport.addEventListener('click', exportBulkWhatsAppPack);
   </script>
 </body>
 </html>
