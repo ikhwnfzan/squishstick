@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Squishstick — Direct WhatsApp Sticker Maker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #eef2ff;
+      --clay-well: #e4e9fb;
+      --text-main: #1e2438;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 12% 10%, #dbeafe 0%, transparent 42%),
+        radial-gradient(circle at 88% 15%, #dcfce7 0%, transparent 42%),
+        radial-gradient(circle at 50% 90%, #fae8ff 0%, transparent 45%),
+        var(--bg-canvas);
+      min-height: 100vh;
+      padding-bottom: 112px;
+    }
+
+    h1, h2, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    .clay-card {
+      background: linear-gradient(145deg, #ffffff, #f5f7ff);
+      border-radius: 28px;
+      border: 2px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        12px 14px 28px rgba(148, 163, 198, 0.25),
+        -6px -6px 16px rgba(255, 255, 255, 0.92),
+        inset 3px 3px 8px rgba(255, 255, 255, 0.95);
+    }
+
+    .clay-well {
+      background: var(--clay-well);
+      border-radius: 20px;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow:
+        inset 5px 5px 10px rgba(163, 177, 214, 0.34),
+        inset -4px -4px 8px rgba(255, 255, 255, 0.85);
+    }
+
+    .clay-pill {
+      background: linear-gradient(145deg, #ffffff, #eef2ff);
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        5px 6px 14px rgba(152, 166, 202, 0.22),
+        -3px -3px 8px rgba(255, 255, 255, 0.9);
+      transition: transform 0.14s ease;
+    }
+    .clay-pill:active { transform: scale(0.96); }
+
+    .btn-clay {
+      border-radius: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      user-select: none;
+    }
+    .btn-clay:active:not(:disabled) { transform: translateY(2px) scale(0.97); }
+    .btn-clay:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-x {
+      background: linear-gradient(145deg, #38bdf8, #0284c7);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.32), inset 2px 2px 6px rgba(255, 255, 255, 0.4);
+    }
+
+    .btn-wa {
+      background: linear-gradient(145deg, #34eb77, #16a34a);
+      color: #ffffff;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 10px 22px rgba(22, 163, 74, 0.36), inset 2px 2px 6px rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-soft {
+      background: linear-gradient(145deg, #ffffff, #edf1ff);
+      color: #29324d;
+      border: 2px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 5px 7px 15px rgba(148, 163, 198, 0.24), -3px -3px 8px rgba(255, 255, 255, 0.95);
+    }
+
+    .checker-bg {
+      background-color: #f8fafc;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    }
+
+    .sticker-tile {
+      background: linear-gradient(145deg, #ffffff, #f3f6ff);
+      border-radius: 24px;
+      border: 3px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 8px 10px 20px rgba(148, 163, 198, 0.22), -4px -4px 10px rgba(255, 255, 255, 0.95);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .sticker-tile.selected {
+      border-color: #25d366;
+      box-shadow: 0 12px 24px rgba(37, 211, 102, 0.24), inset 0 0 0 2px rgba(37, 211, 102, 0.2);
+    }
+
+    .clay-dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(238, 242, 255, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 2px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 -8px 26px rgba(148, 163, 198, 0.24);
+    }
+
+    .clay-switch {
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .clay-switch.on { background: #25d366; }
+    .clay-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .clay-switch.on::after { transform: translateX(18px); }
+  </style>
+</head>
+<body>
+
+  <!-- Clean App Header -->
+  <header class="max-w-3xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl btn-wa flex items-center justify-center text-white shadow">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold text-slate-800">Squishstick</h1>
+          <span id="nativeBadge" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-100 text-emerald-700">APK Direct</span>
+        </div>
+        <p class="text-xs text-slate-500 font-semibold">Paste X Link → Pick → Add to WhatsApp</p>
+      </div>
+    </div>
+
+    <label for="fileUpload" class="clay-pill px-3.5 py-2 text-xs font-extrabold text-sky-700 cursor-pointer flex items-center gap-1.5">
+      <span>+ Photos</span>
+    </label>
+    <input id="fileUpload" type="file" accept="image/*" multiple class="hidden" />
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 space-y-5 mt-3">
+
+    <!-- STEP 1: X LINK INPUT -->
+    <section class="clay-card p-4 sm:p-6">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="clay-well flex-1 flex items-center px-3.5 py-2.5 gap-2">
+          <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+          <input
+            id="xUrlInput"
+            type="url"
+            placeholder="Paste x.com or twitter.com link..."
+            class="w-full bg-transparent outline-none text-sm font-bold text-slate-800 placeholder:text-slate-400"
+          />
+          <button id="btnPaste" type="button" class="px-2.5 py-1 rounded-xl bg-white text-xs font-extrabold text-slate-600 shadow-sm shrink-0">
+            Paste
+          </button>
+        </div>
+
+        <button id="btnFetch" type="button" class="btn-clay btn-x px-5 py-3 text-sm shrink-0">
+          <svg id="fetchSpinner" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span id="fetchBtnText">Fetch Stickers</span>
+        </button>
+      </div>
+      <p id="statusText" class="mt-2.5 text-xs font-semibold text-slate-500">
+        Tip: You can also tap Share inside the X app and choose <strong>Squishstick</strong>.
+      </p>
+    </section>
+
+    <!-- STEP 2: SIMPLE BULK PICKER & COMPACT STYLE BAR -->
+    <section class="clay-card p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+        <div class="flex items-center gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-slate-800">Select Stickers</h2>
+          <span id="packCountPill" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">0 Selected</span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btnSelectAll" type="button" class="clay-pill px-3 py-1 text-xs font-bold text-slate-700">All</button>
+          <button id="btnClearAll" type="button" class="clay-pill px-3 py-1 text-xs font-bold text-slate-500">None</button>
+        </div>
+      </div>
+
+      <!-- Compact Controls -->
+      <div class="clay-well p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <button id="toggleOutline" type="button" class="clay-switch on"></button>
+          <span class="text-xs font-bold text-slate-700">White Border</span>
+        </label>
+
+        <label class="flex items-center gap-2 cursor-pointer">
+          <button id="toggleRounded" type="button" class="clay-switch on"></button>
+          <span class="text-xs font-bold text-slate-700">Rounded</span>
+        </label>
+
+        <input id="packNameInput" type="text" value="X Meme Pack" maxlength="28" placeholder="Pack Name" class="px-3 py-1.5 rounded-xl bg-white text-xs font-extrabold text-slate-800 w-36 outline-none shadow-sm" />
+      </div>
+
+      <!-- Sticker Grid -->
+      <div id="stickerGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5"></div>
+
+      <div id="emptyState" class="hidden text-center py-8">
+        <p class="font-display font-bold text-base text-slate-700">No stickers yet</p>
+        <p class="text-xs text-slate-500 mt-1">Paste an X link above or tap <strong>+ Photos</strong> to start.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PINNED BOTTOM DOCK -->
+  <div class="clay-dock">
+    <div class="max-w-3xl mx-auto flex items-center gap-2.5">
+      <button id="btnShareSingle" type="button" class="btn-clay btn-soft px-4 py-3.5 text-xs sm:text-sm shrink-0">
+        <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+        <span>Share</span>
+      </button>
+
+      <button id="btnAddToWhatsApp" type="button" class="btn-clay btn-wa flex-1 py-3.5 px-5 text-sm sm:text-base">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
+        <span>Add to WhatsApp</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-lg"></div>
+
+  <script>
+    const isNativeAPK = typeof window.AndroidWhatsAppBridge !== 'undefined';
+    document.getElementById('nativeBadge').textContent = isNativeAPK ? 'APK Direct' : 'Web Mode';
+
+    const state = {
+      items: [],
+      outline: true,
+      rounded: true
+    };
+
+    const el = {
+      xUrlInput: document.getElementById('xUrlInput'),
+      btnPaste: document.getElementById('btnPaste'),
+      btnFetch: document.getElementById('btnFetch'),
+      fetchSpinner: document.getElementById('fetchSpinner'),
+      fetchBtnText: document.getElementById('fetchBtnText'),
+      statusText: document.getElementById('statusText'),
+      fileUpload: document.getElementById('fileUpload'),
+      stickerGrid: document.getElementById('stickerGrid'),
+      emptyState: document.getElementById('emptyState'),
+      packCountPill: document.getElementById('packCountPill'),
+      btnSelectAll: document.getElementById('btnSelectAll'),
+      btnClearAll: document.getElementById('btnClearAll'),
+      toggleOutline: document.getElementById('toggleOutline'),
+      toggleRounded: document.getElementById('toggleRounded'),
+      packNameInput: document.getElementById('packNameInput'),
+      btnShareSingle: document.getElementById('btnShareSingle'),
+      btnAddToWhatsApp: document.getElementById('btnAddToWhatsApp'),
+      toast: document.getElementById('toast')
+    };
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.add('hidden'), 3000);
+    }
+
+    // Hook for Android Share Intent (when sharing a link from X app directly into Squishstick)
+    window.receiveSharedXUrl = function(url) {
+      if (!url) return;
+      el.xUrlInput.value = url;
+      fetchFromXUrl(url);
+    };
+
+    function extractTweetInfo(url) {
+      const m = url.match(/(?:x\.com|twitter\.com)\/([^\/\s]+)\/status\/(\d+)/i);
+      return m ? { user: m[1], id: m[2] } : null;
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Load failed'));
+        img.src = src;
+      });
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function createTweetCardCanvas(tweet) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+
+      roundRectPath(ctx, 24, 56, 464, 400, 36);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(82, 118, 28, 0, Math.PI * 2);
+      ctx.fillStyle = '#0284c7';
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText((tweet.authorName || 'X')[0].toUpperCase(), 82, 119);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText((tweet.authorName || 'X User').slice(0, 22), 124, 108);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 16px sans-serif';
+      ctx.fillText('@' + (tweet.handle || 'user').slice(0, 24), 124, 134);
+
+      ctx.fillStyle = '#f1f5f9';
+      ctx.font = '600 22px sans-serif';
+      const words = (tweet.text || '').split(/\s+/);
+      let line = '', y = 186, lines = 0;
+      for (const w of words) {
+        const test = line + w + ' ';
+        if (ctx.measureText(test).width > 410 && line !== '') {
+          ctx.fillText(line.trim(), 54, y);
+          line = w + ' ';
+          y += 32;
+          if (++lines >= 7) break;
+        } else {
+          line = test;
+        }
+      }
+      if (lines < 7 && line.trim()) ctx.fillText(line.trim(), 54, y);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText('x.com/' + (tweet.handle || 'status'), 54, 424);
+
+      const img = new Image();
+      img.src = c.toDataURL('image/png');
+      return new Promise(r => (img.onload = () => r(img)));
+    }
+
+    async function renderStickerWebP(sourceImg, caption = '') {
+      const size = 512;
+      const pad = state.outline ? 24 : 12;
+      const maxBox = size - pad * 2;
+      const iw = sourceImg.naturalWidth || sourceImg.width || 512;
+      const ih = sourceImg.naturalHeight || sourceImg.height || 512;
+      const scale = Math.min(maxBox / iw, maxBox / ih);
+      const dw = Math.round(iw * scale);
+      const dh = Math.round(ih * scale);
+      const dx = Math.round((size - dw) / 2);
+      const dy = Math.round((size - dh) / 2);
+      const radius = state.rounded ? 42 : 0;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      if (state.outline) {
+        ctx.save();
+        roundRectPath(ctx, dx - 10, dy - 10, dw + 20, dh + 20, radius + 8);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.save();
+      roundRectPath(ctx, dx, dy, dw, dh, radius);
+      ctx.clip();
+      ctx.drawImage(sourceImg, dx, dy, dw, dh);
+      ctx.restore();
+
+      if (caption && caption.trim()) {
+        const text = caption.trim().toUpperCase().slice(0, 24);
+        ctx.save();
+        ctx.font = '800 32px "Fredoka", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#0f172a';
+        ctx.strokeText(text, size / 2, size - 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, size / 2, size - 20);
+        ctx.restore();
+      }
+
+      let quality = 0.9;
+      let blob = await new Promise(r => canvas.toBlob(r, 'image/webp', quality));
+      while (blob && blob.size > 96 * 1024 && quality > 0.35) {
+        quality -= 0.1;
+        blob = await new Promise(r => canvas.toBlob(r, 'image/webp', quality));
+      }
+
+      const dataUrl = await new Promise(r => {
+        const reader = new FileReader();
+        reader.onloadend = () => r(reader.result);
+        reader.readAsDataURL(blob);
+      });
+
+      return {
+        blob,
+        dataUrl,
+        sizeKB: Math.max(1, Math.round(blob.size / 1024))
+      };
+    }
+
+    async function rerenderAll() {
+      for (const item of state.items) {
+        const res = await renderStickerWebP(item.sourceImg, item.caption);
+        item.webpBlob = res.blob;
+        item.dataUrl = res.dataUrl;
+        item.sizeKB = res.sizeKB;
+      }
+      renderGrid();
+    }
+
+    async function fetchFromXUrl(rawUrl) {
+      const info = extractTweetInfo(rawUrl);
+      if (!info) {
+        showToast('Paste a valid x.com or twitter.com post link');
+        return;
+      }
+
+      el.btnFetch.disabled = true;
+      el.fetchSpinner.classList.remove('hidden');
+      el.fetchBtnText.textContent = 'Fetching...';
+      el.statusText.textContent = 'Fetching media from X post...';
+
+      try {
+        let tweet = null;
+        try {
+          const r = await fetch(`https://api.fxtwitter.com/${info.user}/status/${info.id}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d?.tweet) {
+              const photos = d.tweet.media?.photos?.map(p => p.url) || [];
+              if (!photos.length && d.tweet.media?.videos) {
+                d.tweet.media.videos.forEach(v => v.thumbnail_url && photos.push(v.thumbnail_url));
+              }
+              tweet = {
+                authorName: d.tweet.author?.name || info.user,
+                handle: d.tweet.author?.screen_name || info.user,
+                text: d.tweet.text || '',
+                photos
+              };
+            }
+          }
+        } catch (_) {}
+
+        if (!tweet) {
+          const r2 = await fetch(`https://api.vxtwitter.com/${info.user}/status/${info.id}`);
+          if (r2.ok) {
+            const d2 = await r2.json();
+            tweet = {
+              authorName: d2.user_name || info.user,
+              handle: d2.user_screen_name || info.user,
+              text: d2.text || '',
+              photos: d2.mediaURLs || []
+            };
+          }
+        }
+
+        if (!tweet) throw new Error('Fetch failed');
+
+        const loaded = [];
+        for (let i = 0; i < tweet.photos.length; i++) {
+          try {
+            loaded.push(await loadImage(tweet.photos[i]));
+          } catch (_) {
+            try {
+              loaded.push(await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(tweet.photos[i])}&output=png`));
+            } catch (__) {}
+          }
+        }
+        loaded.push(await createTweetCardCanvas(tweet));
+
+        for (const img of loaded) {
+          const rendered = await renderStickerWebP(img, '');
+          state.items.unshift({
+            id: Math.random().toString(36).slice(2),
+            sourceImg: img,
+            webpBlob: rendered.blob,
+            dataUrl: rendered.dataUrl,
+            sizeKB: rendered.sizeKB,
+            selected: true,
+            caption: ''
+          });
+        }
+
+        el.statusText.textContent = `Loaded ${loaded.length} sticker(s) from @${tweet.handle}`;
+        showToast(`Fetched ${loaded.length} sticker(s)!`);
+        renderGrid();
+      } catch (_) {
+        el.statusText.textContent = 'Could not fetch X link. Tap + Photos to import local images.';
+        showToast('Could not fetch X link');
+      } finally {
+        el.btnFetch.disabled = false;
+        el.fetchSpinner.classList.add('hidden');
+        el.fetchBtnText.textContent = 'Fetch Stickers';
+      }
+    }
+
+    async function handleFiles(files) {
+      let added = 0;
+      for (const f of files) {
+        if (!f.type.startsWith('image/')) continue;
+        const url = URL.createObjectURL(f);
+        try {
+          const img = await loadImage(url);
+          const rendered = await renderStickerWebP(img, '');
+          state.items.unshift({
+            id: Math.random().toString(36).slice(2),
+            sourceImg: img,
+            webpBlob: rendered.blob,
+            dataUrl: rendered.dataUrl,
+            sizeKB: rendered.sizeKB,
+            selected: true,
+            caption: ''
+          });
+          added++;
+        } catch (_) {}
+      }
+      if (added > 0) {
+        showToast(`Added ${added} photo(s)!`);
+        renderGrid();
+      }
+    }
+
+    function renderGrid() {
+      const selected = state.items.filter(i => i.selected);
+      el.packCountPill.textContent = `${selected.length} Selected`;
+
+      if (state.items.length === 0) {
+        el.stickerGrid.innerHTML = '';
+        el.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      el.emptyState.classList.add('hidden');
+      el.stickerGrid.innerHTML = state.items.map(item => `
+        <div data-id="${item.id}" class="sticker-tile p-2.5 cursor-pointer flex flex-col justify-between ${item.selected ? 'selected' : 'opacity-70'}">
+          <div class="relative aspect-square rounded-2xl checker-bg overflow-hidden flex items-center justify-center p-1.5">
+            <img src="${item.dataUrl}" class="w-full h-full object-contain pointer-events-none" />
+            <div class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shadow ${item.selected ? 'bg-emerald-500 text-white' : 'bg-white/90 text-slate-400'}">
+              ${item.selected ? '✓' : ''}
+            </div>
+            <span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-full bg-slate-900/75 text-white text-[10px] font-bold">
+              ${item.sizeKB} KB
+            </span>
+          </div>
+          <div class="mt-2" onclick="event.stopPropagation()">
+            <input
+              type="text"
+              data-cap="${item.id}"
+              value="${item.caption.replace(/"/g, '&quot;')}"
+              placeholder="Caption..."
+              maxlength="24"
+              class="w-full px-2.5 py-1 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 outline-none focus:bg-white"
+            />
+          </div>
+        </div>
+      `).join('');
+
+      el.stickerGrid.querySelectorAll('.sticker-tile').forEach(card => {
+        card.addEventListener('click', () => {
+          const item = state.items.find(i => i.id === card.dataset.id);
+          if (item) {
+            item.selected = !item.selected;
+            renderGrid();
+          }
+        });
+      });
+
+      el.stickerGrid.querySelectorAll('input[data-cap]').forEach(inp => {
+        inp.addEventListener('change', async (e) => {
+          const item = state.items.find(i => i.id === inp.dataset.cap);
+          if (item) {
+            item.caption = e.target.value;
+            const res = await renderStickerWebP(item.sourceImg, item.caption);
+            item.webpBlob = res.blob;
+            item.dataUrl = res.dataUrl;
+            item.sizeKB = res.sizeKB;
+            renderGrid();
+          }
+        });
+      });
+    }
+
+    function generateTrayBase64(firstItem) {
+      const c = document.createElement('canvas');
+      c.width = 96;
+      c.height = 96;
+      c.getContext('2d').drawImage(firstItem.sourceImg, 8, 8, 80, 80);
+      return c.toDataURL('image/png');
+    }
+
+    // DIRECT WHATSAPP IMPORT (Uses native StickerContentProvider in APK, or .wastickers fallback on web)
+    async function handleAddToWhatsApp() {
+      const selected = state.items.filter(i => i.selected);
+      if (selected.length === 0) {
+        showToast('Select at least 1 sticker first!');
+        return;
+      }
+
+      // WhatsApp enforces 3 to 30 stickers per pack; auto-pad if user picked 1 or 2
+      const packItems = [...selected].slice(0, 30);
+      while (packItems.length < 3) {
+        packItems.push(packItems[0]);
+      }
+
+      const trayBase64 = generateTrayBase64(packItems[0]);
+      const packName = (el.packNameInput.value || 'X Meme Pack').trim();
+
+      if (isNativeAPK) {
+        const payload = JSON.stringify({
+          packName,
+          publisher: 'Squishstick',
+          trayBase64,
+          stickersBase64: packItems.map(i => i.dataUrl)
+        });
+        window.AndroidWhatsAppBridge.importStickerPack(payload);
+        return;
+      }
+
+      // Web browser fallback: generate .wastickers pack
+      const zip = new JSZip();
+      zip.file('title.txt', packName);
+      zip.file('author.txt', 'Squishstick');
+      zip.file('tray.png', trayBase64.split(',')[1], { base64: true });
+      packItems.forEach((item, idx) => zip.file(`${idx + 1}.webp`, item.webpBlob));
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'squishstick-pack.wastickers';
+      a.click();
+      showToast('Downloaded squishstick-pack.wastickers');
+    }
+
+    async function handleShareSingle() {
+      const selected = state.items.filter(i => i.selected);
+      if (selected.length === 0) {
+        showToast('Select a sticker first!');
+        return;
+      }
+
+      if (isNativeAPK) {
+        window.AndroidWhatsAppBridge.shareSingleWebp(selected[0].dataUrl);
+        return;
+      }
+
+      const file = new File([selected[0].webpBlob], 'sticker.webp', { type: 'image/webp' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); } catch (_) {}
+      } else {
+        const a = document.createElement('a');
+        a.href = selected[0].dataUrl;
+        a.download = 'sticker.webp';
+        a.click();
+      }
+    }
+
+    el.btnPaste.addEventListener('click', async () => {
+      try {
+        const t = await navigator.clipboard.readText();
+        if (t) el.xUrlInput.value = t.trim();
+      } catch (_) {
+        el.xUrlInput.focus();
+      }
+    });
+
+    el.btnFetch.addEventListener('click', () => fetchFromXUrl(el.xUrlInput.value.trim()));
+    el.fileUpload.addEventListener('change', e => handleFiles(e.target.files));
+    el.btnSelectAll.addEventListener('click', () => { state.items.forEach(i => i.selected = true); renderGrid(); });
+    el.btnClearAll.addEventListener('click', () => { state.items.forEach(i => i.selected = false); renderGrid(); });
+    el.toggleOutline.addEventListener('click', () => { state.outline = !state.outline; el.toggleOutline.classList.toggle('on', state.outline); rerenderAll(); });
+    el.toggleRounded.addEventListener('click', () => { state.rounded = !state.rounded; el.toggleRounded.classList.toggle('on', state.rounded); rerenderAll(); });
+    el.btnAddToWhatsApp.addEventListener('click', handleAddToWhatsApp);
+    el.btnShareSingle.addEventListener('click', handleShareSingle);
+
+    // Load 3 starter clay stickers so user can test 1-tap WhatsApp import immediately
+    (async function bootStarter() {
+      const starters = [
+        { c1: '#38bdf8', c2: '#0284c7', e: '😭', t: 'ME RN' },
+        { c1: '#4ade80', c2: '#16a34a', e: '🔥', t: 'SO REAL' },
+        { c1: '#f472b6', c2: '#db2777', e: '💀', t: 'BRO WHAT' }
+      ];
+      for (const s of starters) {
+        const c = document.createElement('canvas');
+        c.width = 460; c.height = 460;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 460, 460);
+        g.addColorStop(0, s.c1); g.addColorStop(1, s.c2);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 460, 460);
+        ctx.font = '180px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s.e, 230, 200);
+        ctx.font = '800 44px sans-serif'; ctx.fillStyle = '#fff';
+        ctx.fillText(s.t, 230, 365);
+        const img = new Image();
+        img.src = c.toDataURL('image/png');
+        await new Promise(r => img.onload = r);
+        const res = await renderStickerWebP(img, '');
+        state.items.push({
+          id: Math.random().toString(36).slice(2),
+          sourceImg: img,
+          webpBlob: res.blob,
+          dataUrl: res.dataUrl,
+          sizeKB: res.sizeKB,
+          selected: true,
+          caption: ''
+        });
+      }
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>
