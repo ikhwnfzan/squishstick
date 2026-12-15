@@ -6,7 +6,6 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Mint-Emerald Squircle Background -->
     <path android:pathData="M28,12 H80 A16,16 0 0 1 96,28 V80 A16,16 0 0 1 80,96 H28 A16,16 0 0 1 12,80 V28 A16,16 0 0 1 28,12 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -21,17 +20,14 @@
         </aapt:attr>
     </path>
 
-    <!-- White Die-Cut Sticker Body -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M34,26 H62 L82,46 V74 A8,8 0 0 1 74,82 H34 A8,8 0 0 1 26,74 V34 A8,8 0 0 1 34,26 Z" />
 
-    <!-- Peeled Corner Fold -->
     <path
         android:fillColor="#E2E8F0"
         android:pathData="M62,26 V40 A6,6 0 0 0 68,46 H82 Z" />
 
-    <!-- Cute Kawaii Eyes -->
     <path
         android:fillColor="#1E2438"
         android:pathData="M43,53 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
@@ -39,7 +35,6 @@
         android:fillColor="#1E2438"
         android:pathData="M63,53 m-3.5,0 a3.5,3.5 0 1,0 7,0 a3.5,3.5 0 1,0 -7,0" />
 
-    <!-- Smile -->
     <path
         android:strokeColor="#1E2438"
         android:strokeWidth="3.5"
@@ -47,7 +42,6 @@
         android:fillColor="#00000000"
         android:pathData="M46,63 Q53,70 60,63" />
 
-    <!-- Sky-Blue X Badge -->
     <path
         android:fillColor="#0284C7"
         android:pathData="M78,76 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0" />

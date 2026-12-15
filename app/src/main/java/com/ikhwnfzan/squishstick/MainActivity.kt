@@ -2,9 +2,13 @@ package com.ikhwnfzan.squishstick
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -15,6 +19,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
 
@@ -29,6 +34,18 @@ class MainActivity : AppCompatActivity() {
             val uris = WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data)
             filePathCallback?.onReceiveValue(uris)
             filePathCallback = null
+        }
+
+    // Required by WhatsApp AddThirdPartyStickerPackActivity so getCallingActivity() is non-null
+    private val addStickerPackLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val data = result.data
+            val validationError = data?.getStringExtra("validation_error")
+            if (!validationError.isNullOrEmpty()) {
+                Toast.makeText(this, "WhatsApp error: $validationError", Toast.LENGTH_LONG).show()
+            } else if (result.resultCode == RESULT_OK) {
+                Toast.makeText(this, "Added to WhatsApp stickers!", Toast.LENGTH_SHORT).show()
+            }
         }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -155,23 +172,75 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun shareSingleWebp(base64Webp: String) {
+        fun saveFile(base64Data: String, fileName: String, mimeType: String) {
             runOnUiThread {
                 try {
-                    val pure = if (base64Webp.contains(",")) base64Webp.substringAfter(",") else base64Webp
-                    val bytes = android.util.Base64.decode(pure, android.util.Base64.DEFAULT)
-                    val outFile = File(StickerPackStorage.getPackDir(this@MainActivity), "share_single.webp")
+                    val bytes = StickerPackStorage.decodeBase64Payload(base64Data)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        val isImage = mimeType.startsWith("image/")
+                        val collection = if (isImage) {
+                            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                        } else {
+                            MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                        }
+                        val subFolder = if (isImage) {
+                            Environment.DIRECTORY_PICTURES + "/Squishstick"
+                        } else {
+                            Environment.DIRECTORY_DOWNLOADS + "/Squishstick"
+                        }
+                        val values = ContentValues().apply {
+                            put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                            put(MediaStore.MediaColumns.RELATIVE_PATH, subFolder)
+                        }
+                        val uri = contentResolver.insert(collection, values)
+                            ?: throw IllegalStateException("MediaStore insert failed")
+                        contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Saved $fileName to ${if (isImage) "Pictures/Squishstick" else "Downloads/Squishstick"}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        val dir = File(
+                            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                            "Squishstick"
+                        )
+                        if (!dir.exists()) dir.mkdirs()
+                        File(dir, fileName).writeBytes(bytes)
+                        Toast.makeText(this@MainActivity, "Saved to Downloads/Squishstick/$fileName", Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Save failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun shareFile(base64Data: String, fileName: String, mimeType: String) {
+            runOnUiThread {
+                try {
+                    val bytes = StickerPackStorage.decodeBase64Payload(base64Data)
+                    val sharedDir = File(cacheDir, "shared")
+                    if (!sharedDir.exists()) sharedDir.mkdirs()
+                    val outFile = File(sharedDir, fileName)
                     outFile.writeBytes(bytes)
 
-                    val uri = Uri.parse(
-                        "content://${BuildConfig.CONTENT_PROVIDER_AUTHORITY}/stickers_asset/squishstick_pack/share_single.webp"
+                    val uri = FileProvider.getUriForFile(
+                        this@MainActivity,
+                        BuildConfig.FILE_PROVIDER_AUTHORITY,
+                        outFile
                     )
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "image/webp"
+
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = mimeType
                         putExtra(Intent.EXTRA_STREAM, uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    startActivity(Intent.createChooser(shareIntent, "Share Sticker"))
+                    val chooser = Intent.createChooser(sendIntent, "Share Squishstick").apply {
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(chooser)
                 } catch (e: Exception) {
                     Toast.makeText(this@MainActivity, "Share failed: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
@@ -180,25 +249,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchWhatsAppStickerIntent(pack: StickerPackModel) {
-        val intent = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").apply {
+        val baseIntent = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").apply {
             putExtra("sticker_pack_id", pack.identifier)
             putExtra("sticker_pack_authority", BuildConfig.CONTENT_PROVIDER_AUTHORITY)
             putExtra("sticker_pack_name", pack.name)
         }
 
-        try {
-            startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-            intent.setPackage("com.whatsapp.w4b")
-            try {
-                startActivity(intent)
-            } catch (e2: ActivityNotFoundException) {
-                Toast.makeText(
-                    this,
-                    "WhatsApp is not installed on this device.",
-                    Toast.LENGTH_LONG
-                ).show()
+        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+            val targeted = Intent(baseIntent).setPackage(pkg)
+            if (targeted.resolveActivity(packageManager) != null) {
+                try {
+                    addStickerPackLauncher.launch(targeted)
+                    return
+                } catch (_: ActivityNotFoundException) {}
             }
+        }
+
+        try {
+            addStickerPackLauncher.launch(baseIntent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                this,
+                "WhatsApp is not installed on this device.",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 }

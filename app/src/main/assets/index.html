@@ -190,7 +190,7 @@
         </div>
         <div>
           <span class="font-display text-xl font-bold text-slate-800 block leading-none">Squishstick</span>
-          <span class="text-[11px] font-bold text-emerald-700">APK Direct WhatsApp Studio</span>
+          <span class="text-[11px] font-bold text-emerald-700">X to WhatsApp Sticker Studio</span>
         </div>
       </div>
 
@@ -406,7 +406,7 @@
 
         <div class="flex flex-wrap items-center gap-2">
           <button id="btnToggleFill" type="button" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700">Fill</button>
-          <button id="btnToggleBorder" type="button" class="clay-pill active px-3 py-1.5 text-xs font-extrabold">White border</button>
+          <button id="btnToggleBorder" type="button" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700">White border</button>
           <button id="btnToggleMirror" type="button" class="clay-pill px-3 py-1.5 text-xs font-extrabold text-slate-700">⇄ Mirror</button>
         </div>
 
@@ -508,7 +508,7 @@
           <span>⬇ Save</span>
         </button>
         <button id="btnModalShare" type="button" class="btn-clay btn-soft px-4 py-3 text-sm" title="Share Sticker">
-          <span>↗</span>
+          <span>↗ Share</span>
         </button>
       </div>
 
@@ -518,7 +518,7 @@
 
       <div class="clay-well p-3 text-[11px] text-slate-600 font-semibold space-y-1">
         <p><strong>1.</strong> Tap <strong>Add Pack to WhatsApp</strong> to import directly into WhatsApp</p>
-        <p><strong>2.</strong> Or tap <strong>Save</strong> and pick inside WhatsApp → Sticker → Create</p>
+        <p><strong>2.</strong> Or tap <strong>Save</strong> / <strong>Share</strong> to send as sticker or image</p>
       </div>
     </div>
   </div>
@@ -538,6 +538,7 @@
       exportFormat: 'webp',
       finalBlob: null,
       finalUrl: null,
+      finalBase64: null,
       fetchAborted: false
     };
 
@@ -614,12 +615,20 @@
       }
     }
 
-    // Hook for Android Share Intent
     window.receiveSharedXUrl = function(url) {
       if (!url) return;
       el.xUrlInput.value = url;
       fetchXPost(url);
     };
+
+    function blobToDataURL(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
 
     function createWorkCanvas(img) {
       const c = document.createElement('canvas');
@@ -651,7 +660,7 @@
         textSize: 46,
         shape: defaults.shape || 'original',
         fillMode: false,
-        border: defaults.border !== undefined ? defaults.border : true,
+        border: defaults.border !== undefined ? defaults.border : false,
         mirror: false,
         bg: 'transparent',
         zoom: 1,
@@ -763,7 +772,9 @@
       } else if (shape === 'rounded') {
         roundRectPath(ctx, pad, pad, box, box, 64);
       } else {
-        roundRectPath(ctx, pad, pad, box, box, 18);
+        ctx.beginPath();
+        ctx.rect(pad, pad, box, box);
+        ctx.closePath();
       }
     }
 
@@ -773,7 +784,7 @@
       ctx.clearRect(0, 0, size, size);
       if (!item) return;
 
-      const pad = item.border ? 26 : 10;
+      const pad = item.border ? 26 : 0;
       const box = size - pad * 2;
 
       if (item.border) {
@@ -1053,12 +1064,12 @@
         }
 
         const postImg = await buildTweetCardImage(tweet);
-        loadedItems.push(createItemObject('The post', 'post', postImg, { border: false }));
+        loadedItems.push(createItemObject('The post', 'post', postImg));
 
         if (tweet.avatar) {
           try {
             const avImg = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(tweet.avatar)}&output=png`);
-            loadedItems.push(createItemObject('Avatar', 'avatar', avImg, { shape: 'circle' }));
+            loadedItems.push(createItemObject('Avatar', 'avatar', avImg));
           } catch (_) {}
         }
 
@@ -1076,10 +1087,10 @@
 
     async function loadDemoStickers() {
       const demos = [
-        { label: 'Photo 1', bg1: '#fef3c7', bg2: '#fde68a', emoji: '😼', top: 'NAJIS BGT', bottom: 'GUE LIATNYA', shape: 'original' },
-        { label: 'Photo 2', bg1: '#e0f2fe', bg2: '#bae6fd', emoji: '😑', top: 'gak jelas', bottom: 'sumpah gak jelas', shape: 'rounded' },
-        { label: 'The post', bg1: '#0f172a', bg2: '#1e293b', emoji: '𝕏', top: '', bottom: 'Dihh', shape: 'rounded' },
-        { label: 'Avatar', bg1: '#fce7f3', bg2: '#fbcfe8', emoji: '🥺', top: '', bottom: '', shape: 'circle' }
+        { label: 'Photo 1', bg1: '#fef3c7', bg2: '#fde68a', emoji: '😼', top: 'NAJIS BGT', bottom: 'GUE LIATNYA' },
+        { label: 'Photo 2', bg1: '#e0f2fe', bg2: '#bae6fd', emoji: '😑', top: 'gak jelas', bottom: 'sumpah gak jelas' },
+        { label: 'The post', bg1: '#0f172a', bg2: '#1e293b', emoji: '𝕏', top: '', bottom: 'Dihh' },
+        { label: 'Avatar', bg1: '#fce7f3', bg2: '#fbcfe8', emoji: '🥺', top: '', bottom: '' }
       ];
 
       const built = [];
@@ -1101,7 +1112,7 @@
         const img = new Image();
         img.src = c.toDataURL('image/png');
         await new Promise(r => (img.onload = r));
-        built.push(createItemObject(d.label, 'demo', img, { topText: d.top, bottomText: d.bottom, shape: d.shape }));
+        built.push(createItemObject(d.label, 'demo', img, { topText: d.top, bottomText: d.bottom }));
       }
 
       state.items = built;
@@ -1118,7 +1129,8 @@
 
       if (format === 'png') {
         const blob = await new Promise(r => off.toBlob(r, 'image/png'));
-        return { blob, ext: 'png', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
+        const base64 = await blobToDataURL(blob);
+        return { blob, base64, ext: 'png', mime: 'image/png', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
       }
 
       let q = 0.9;
@@ -1127,7 +1139,8 @@
         q -= 0.1;
         blob = await new Promise(r => off.toBlob(r, 'image/webp', q));
       }
-      return { blob, ext: 'webp', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
+      const base64 = await blobToDataURL(blob);
+      return { blob, base64, ext: 'webp', mime: 'image/webp', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
     }
 
     async function openExportModal() {
@@ -1136,6 +1149,7 @@
       const res = await renderCompliantBlob(it, state.exportFormat);
       if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
       state.finalBlob = res.blob;
+      state.finalBase64 = res.base64;
       state.finalUrl = URL.createObjectURL(res.blob);
       el.modalPreviewImg.src = state.finalUrl;
       el.modalSizeLabel.textContent = `✓ Ready! ${res.sizeKB} KB`;
@@ -1180,15 +1194,9 @@
       for (const item of packItems) {
         const res = await renderCompliantBlob(item, 'webp');
         webpBlobs.push(res.blob);
-        const b64 = await new Promise(r => {
-          const reader = new FileReader();
-          reader.onloadend = () => r(reader.result);
-          reader.readAsDataURL(res.blob);
-        });
-        stickersBase64.push(b64);
+        stickersBase64.push(res.base64);
       }
 
-      // Direct native Android APK bridge
       if (typeof window.AndroidWhatsAppBridge !== 'undefined') {
         window.AndroidWhatsAppBridge.importStickerPack(JSON.stringify({
           packName,
@@ -1199,7 +1207,6 @@
         return;
       }
 
-      // Web fallback (.wastickers)
       const zip = new JSZip();
       zip.file('title.txt', packName);
       zip.file('author.txt', 'Squishstick');
@@ -1426,24 +1433,31 @@
 
     el.btnModalSave.addEventListener('click', () => {
       if (!state.finalBlob) return;
-      triggerDownload(state.finalBlob, `squishstick.${state.exportFormat}`);
-      showToast(`Saved squishstick.${state.exportFormat}`);
+      const filename = `squishstick_${Date.now()}.${state.exportFormat}`;
+      const mimeType = state.exportFormat === 'png' ? 'image/png' : 'image/webp';
+      if (typeof window.AndroidWhatsAppBridge !== 'undefined' && state.finalBase64) {
+        window.AndroidWhatsAppBridge.saveFile(state.finalBase64, filename, mimeType);
+        return;
+      }
+      triggerDownload(state.finalBlob, filename);
+      showToast(`Saved ${filename}`);
     });
 
     el.btnModalShare.addEventListener('click', async () => {
       if (!state.finalBlob) return;
-      if (typeof window.AndroidWhatsAppBridge !== 'undefined' && state.exportFormat === 'webp') {
-        const reader = new FileReader();
-        reader.onloadend = () => window.AndroidWhatsAppBridge.shareSingleWebp(reader.result);
-        reader.readAsDataURL(state.finalBlob);
+      const filename = `squishstick.${state.exportFormat}`;
+      const mimeType = state.exportFormat === 'png' ? 'image/png' : 'image/webp';
+
+      if (typeof window.AndroidWhatsAppBridge !== 'undefined' && state.finalBase64) {
+        window.AndroidWhatsAppBridge.shareFile(state.finalBase64, filename, mimeType);
         return;
       }
 
-      const file = new File([state.finalBlob], `squishstick.${state.exportFormat}`, { type: state.finalBlob.type });
+      const file = new File([state.finalBlob], filename, { type: mimeType });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try { await navigator.share({ files: [file], title: 'Squishstick' }); return; } catch (_) {}
       }
-      triggerDownload(state.finalBlob, `squishstick.${state.exportFormat}`);
+      triggerDownload(state.finalBlob, filename);
     });
 
     el.btnModalBulkPack.addEventListener('click', exportBulkWhatsAppPack);

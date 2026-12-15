@@ -118,7 +118,7 @@ object StickerPackStorage {
         return File(getPackDir(context), File(fileName).name)
     }
 
-    private fun decodeBase64Payload(dataUrlOrRaw: String): ByteArray {
+    fun decodeBase64Payload(dataUrlOrRaw: String): ByteArray {
         val pureBase64 = if (dataUrlOrRaw.contains(",")) {
             dataUrlOrRaw.substringAfter(",")
         } else {
