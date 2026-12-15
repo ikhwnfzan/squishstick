@@ -27,7 +27,7 @@ class DuplicatePackNameException(packName: String) :
     IllegalArgumentException("A sticker pack named \"$packName\" already exists.")
 
 object StickerPackStorage {
-    private const val PACKS_ROOT_DIR = "whatsapp_packs_v2"
+    private const val PACKS_ROOT_DIR = "whatsapp_packs_v3"
     private const val INDEX_FILE = "packs_index.json"
     private const val METADATA_FILE = "pack_metadata.json"
     const val MAX_STICKERS_PER_PACK = 30
@@ -99,6 +99,8 @@ object StickerPackStorage {
                 publisher = root.getString("publisher"),
                 trayImageFile = root.getString("tray_image_file"),
                 imageDataVersion = root.getString("image_data_version"),
+                avoidCache = root.optBoolean("avoid_cache", true),
+                animatedStickerPack = root.optBoolean("animated_sticker_pack", false),
                 stickers = items
             )
         } catch (_: Exception) {
@@ -111,7 +113,8 @@ object StickerPackStorage {
         packName: String,
         publisher: String,
         trayBase64: String,
-        stickersBase64: List<String>
+        stickersBase64: List<String>,
+        animated: Boolean = false
     ): StickerPackModel {
         val cleanName = packName.trim().ifBlank { "Squishstick Pack" }
 
@@ -144,6 +147,8 @@ object StickerPackStorage {
             publisher = publisher.ifBlank { "Squishstick" },
             trayImageFile = trayFileName,
             imageDataVersion = version,
+            avoidCache = true,
+            animatedStickerPack = animated,
             stickers = items
         )
 
@@ -154,7 +159,7 @@ object StickerPackStorage {
             put("tray_image_file", pack.trayImageFile)
             put("image_data_version", pack.imageDataVersion)
             put("avoid_cache", true)
-            put("animated_sticker_pack", false)
+            put("animated_sticker_pack", pack.animatedStickerPack)
             val arr = JSONArray()
             pack.stickers.forEach { st ->
                 arr.put(JSONObject().apply {
@@ -167,7 +172,6 @@ object StickerPackStorage {
 
         File(dir, METADATA_FILE).writeText(root.toString())
 
-        // Append pack identifier to index so previous packs remain intact and accessible
         val indexFile = File(getPacksRoot(context), INDEX_FILE)
         val existingIds = if (indexFile.exists()) {
             try {

@@ -108,8 +108,8 @@ class StickerContentProvider : ContentProvider() {
                     "",
                     "",
                     pack.imageDataVersion,
-                    1,
-                    0
+                    if (pack.avoidCache) 1 else 0,
+                    if (pack.animatedStickerPack) 1 else 0
                 )
             )
         }

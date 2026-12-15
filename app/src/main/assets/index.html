@@ -104,13 +104,6 @@
       box-shadow: 0 10px 24px rgba(22, 163, 74, 0.34), inset 2px 2px 6px rgba(255, 255, 255, 0.45);
     }
 
-    .btn-x {
-      background: linear-gradient(145deg, #38bdf8, #0284c7);
-      color: #ffffff;
-      border: 2px solid rgba(255, 255, 255, 0.45);
-      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.3), inset 2px 2px 6px rgba(255, 255, 255, 0.4);
-    }
-
     .btn-gold {
       background: linear-gradient(145deg, #fde68a, #f59e0b);
       color: #271a03;
@@ -199,16 +192,20 @@
     </div>
 
     <div class="text-center mb-6">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full clay-pill text-xs font-extrabold text-emerald-700 mb-3">
+        <span>✨</span>
+        <span>Squish photos, GIFs &amp; videos into WhatsApp stickers</span>
+      </div>
       <h1 class="font-display text-3xl sm:text-4xl font-bold text-slate-800 leading-tight">
         Make anything on
         <span class="inline-flex items-center justify-center px-2.5 py-0.5 mx-1 rounded-2xl bg-slate-900 text-white text-2xl sm:text-3xl align-middle shadow">𝕏</span>
         turn into a
         <span class="block mt-1 text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500">
-          WHATSAPP STICKERS!
+          SQUISHSTICK!
         </span>
       </h1>
       <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-2">
-        Photos, GIFs, meme captions, cutout eraser, even the tweet card itself.
+        Moving GIFs &amp; videos, photos, meme captions, cutout eraser, and tweet cards.
       </p>
     </div>
 
@@ -234,9 +231,9 @@
       <div class="grid grid-cols-2 gap-3">
         <label for="fileUpload" class="btn-clay btn-soft py-3 px-4 text-xs sm:text-sm cursor-pointer">
           <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          <span>Upload file / GIF</span>
+          <span>Photo / GIF / Video</span>
         </label>
-        <input id="fileUpload" type="file" accept="image/*,image/gif" multiple class="hidden" />
+        <input id="fileUpload" type="file" accept="image/*,image/gif,video/mp4,video/webm" multiple class="hidden" />
 
         <button id="btnTryDemo" type="button" class="btn-clay btn-soft py-3 px-4 text-xs sm:text-sm">
           <span>✨</span>
@@ -248,7 +245,7 @@
     <div id="loadingCard" class="clay-card p-8 text-center hidden mt-4">
       <div class="w-12 h-12 mx-auto mb-3 rounded-full border-4 border-amber-200 border-t-amber-500 animate-spin"></div>
       <p class="font-display text-lg font-bold text-slate-800">Finding the post...</p>
-      <p class="text-xs text-slate-500 font-semibold mt-1 mb-4">Extracting photos, GIFs, avatar, and post card</p>
+      <p class="text-xs text-slate-500 font-semibold mt-1 mb-4">Extracting photos, animated GIFs/videos, avatar, and post card</p>
       <button id="btnCancelFetch" type="button" class="clay-pill px-4 py-1.5 text-xs font-extrabold text-slate-600">
         Cancel
       </button>
@@ -279,6 +276,9 @@
       <div id="canvasWrapper" class="relative mx-auto w-full max-w-[360px] aspect-square rounded-[30px] clay-card p-2.5 overflow-hidden">
         <div id="previewStage" class="w-full h-full rounded-[22px] checker-bg relative overflow-hidden flex items-center justify-center">
           <canvas id="editorCanvas" width="512" height="512" class="w-full h-full object-contain touch-none"></canvas>
+          <div id="animatedBadge" class="hidden absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold shadow">
+            ▶ ANIMATED
+          </div>
           <div id="gestureHint" class="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-bold pointer-events-none whitespace-nowrap">
             Drag to move • pinch or slider to zoom
           </div>
@@ -291,7 +291,7 @@
           </div>
 
           <div class="self-end flex flex-col items-end">
-            <img id="chatStickerPreviewImg" src="" alt="Sticker in chat" class="w-40 h-40 object-contain drop-shadow-md" />
+            <canvas id="chatStickerCanvas" width="512" height="512" class="w-40 h-40 object-contain drop-shadow-md"></canvas>
             <span class="px-2 py-0.5 rounded-full bg-white/85 text-[10px] font-bold text-slate-500 mt-1">08:28 ✓✓</span>
           </div>
         </div>
@@ -360,7 +360,7 @@
           <input id="cutoutSlider" type="range" min="8" max="90" value="34" class="w-full" />
         </div>
         <p id="cutoutHelpText" class="text-[11px] font-semibold text-slate-500">
-          Tap any background color on the picture above to erase it.
+          Tap any background color on the picture above to erase it across all frames.
         </p>
       </div>
 
@@ -465,7 +465,7 @@
 
       <div class="grid grid-cols-2 gap-2">
         <button id="fmtPngBtn" type="button" class="clay-pill py-1.5 text-xs font-extrabold text-slate-700">Picture (PNG)</button>
-        <button id="fmtWebpBtn" type="button" class="clay-pill active py-1.5 text-xs font-extrabold">WebP (&lt;100KB)</button>
+        <button id="fmtWebpBtn" type="button" class="clay-pill active py-1.5 text-xs font-extrabold">Animated / WebP</button>
       </div>
 
       <div class="text-center">
@@ -495,7 +495,7 @@
 
       <div class="clay-well p-3 text-[11px] text-slate-600 font-semibold space-y-1">
         <p><strong>1.</strong> Tap <strong>Add Pack to WhatsApp</strong> to choose WhatsApp or WhatsApp Business</p>
-        <p><strong>2.</strong> Use a unique <strong>Pack Name</strong> for each new sticker pack (max 30 stickers)</p>
+        <p><strong>2.</strong> Animated GIFs/videos export as moving animated WebP stickers (&lt;500 KB)</p>
       </div>
     </div>
   </div>
@@ -540,8 +540,9 @@
       modeChatBtn: document.getElementById('modeChatBtn'),
       sourceStrip: document.getElementById('sourceStrip'),
       previewStage: document.getElementById('previewStage'),
+      animatedBadge: document.getElementById('animatedBadge'),
       chatPreviewStage: document.getElementById('chatPreviewStage'),
-      chatStickerPreviewImg: document.getElementById('chatStickerPreviewImg'),
+      chatStickerCanvas: document.getElementById('chatStickerCanvas'),
       editorCanvas: document.getElementById('editorCanvas'),
       topTextInput: document.getElementById('topTextInput'),
       bottomTextInput: document.getElementById('bottomTextInput'),
@@ -584,6 +585,249 @@
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => el.toast.classList.add('hidden'), 3400);
     }
+
+    // =========================================================================
+    // MULTI-FRAME ANIMATION ENGINE (GIF + MP4/WebM Video + Animated WebP Muxer)
+    // =========================================================================
+
+    function makeCanvasFromSource(src, w = 512, h = 512) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      const iw = src.videoWidth || src.naturalWidth || src.width || w;
+      const ih = src.videoHeight || src.naturalHeight || src.height || h;
+      if (iw > 0 && ih > 0) {
+        const scale = Math.min(w / iw, h / ih);
+        const dw = Math.round(iw * scale);
+        const dh = Math.round(ih * scale);
+        ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      }
+      return c;
+    }
+
+    function cloneCanvas(srcCanvas) {
+      const c = document.createElement('canvas');
+      c.width = srcCanvas.width;
+      c.height = srcCanvas.height;
+      c.getContext('2d').drawImage(srcCanvas, 0, 0);
+      return c;
+    }
+
+    // Decode animated GIF frames using Chromium's built-in WebCodecs ImageDecoder (available on Android WebView & Chrome)
+    async function decodeAnimatedGifFrames(arrayBuffer) {
+      if (typeof ImageDecoder === 'undefined') return null;
+      try {
+        const supported = await ImageDecoder.isTypeSupported('image/gif');
+        if (!supported) return null;
+        const decoder = new ImageDecoder({ data: arrayBuffer, type: 'image/gif' });
+        await decoder.tracks.ready;
+        const track = decoder.tracks.selectedTrack;
+        const totalFrames = track ? track.frameCount : 1;
+        if (totalFrames <= 1) {
+          decoder.close();
+          return null;
+        }
+        const maxFrames = 24;
+        const step = Math.max(1, Math.ceil(totalFrames / maxFrames));
+        const frames = [];
+        for (let i = 0; i < totalFrames && frames.length < maxFrames; i += step) {
+          const res = await decoder.decode({ frameIndex: i });
+          const bmp = res.image;
+          const durMs = Math.max(40, Math.round((bmp.duration || 80000) / 1000) * step);
+          const orig = makeCanvasFromSource(bmp, 512, 512);
+          const work = cloneCanvas(orig);
+          bmp.close();
+          frames.push({ origCanvas: orig, workCanvas: work, delayMs: Math.min(durMs, 400) });
+        }
+        decoder.close();
+        return frames.length > 1 ? frames : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    // Extract frames from an MP4/WebM video URL or Blob URL (used for X GIFs which X serves as MP4 loops, and uploaded videos)
+    async function extractVideoFrames(videoUrl, maxFrames = 20, maxDurationSec = 4.0) {
+      return new Promise(resolve => {
+        const video = document.createElement('video');
+        video.crossOrigin = 'anonymous';
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        video.src = videoUrl;
+
+        const cleanup = () => {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+        };
+
+        const timeout = setTimeout(() => {
+          cleanup();
+          resolve(null);
+        }, 12000);
+
+        video.addEventListener('error', () => {
+          clearTimeout(timeout);
+          cleanup();
+          resolve(null);
+        });
+
+        video.addEventListener('loadedmetadata', async () => {
+          try {
+            const rawDur = (isFinite(video.duration) && video.duration > 0) ? video.duration : 2.0;
+            const clipDur = Math.min(rawDur, maxDurationSec);
+            const count = Math.max(4, Math.min(maxFrames, Math.round(clipDur * 8)));
+            const interval = clipDur / count;
+            const delayMs = Math.max(50, Math.round(interval * 1000));
+            const frames = [];
+
+            for (let i = 0; i < count; i++) {
+              const targetTime = Math.min(rawDur - 0.02, i * interval);
+              await new Promise(seekDone => {
+                let finished = false;
+                const onSeeked = () => {
+                  if (finished) return;
+                  finished = true;
+                  video.removeEventListener('seeked', onSeeked);
+                  seekDone();
+                };
+                video.addEventListener('seeked', onSeeked);
+                video.currentTime = Math.max(0, targetTime);
+                setTimeout(onSeeked, 450);
+              });
+              const orig = makeCanvasFromSource(video, 512, 512);
+              const work = cloneCanvas(orig);
+              frames.push({ origCanvas: orig, workCanvas: work, delayMs });
+            }
+
+            clearTimeout(timeout);
+            cleanup();
+            resolve(frames.length > 1 ? frames : null);
+          } catch (_) {
+            clearTimeout(timeout);
+            cleanup();
+            resolve(null);
+          }
+        });
+      });
+    }
+
+    // Pure-JS RIFF Animated WebP Muxer (combines individual WebP frames into a valid WhatsApp Animated WebP file)
+    function buildAnimatedWebPBlob(frameWebpBuffers, delaysMs, width = 512, height = 512) {
+      function parseSingleWebP(buf) {
+        const view = new DataView(buf);
+        const bytes = new Uint8Array(buf);
+        if (
+          bytes[0] !== 0x52 || bytes[1] !== 0x49 || bytes[2] !== 0x46 || bytes[3] !== 0x46 ||
+          bytes[8] !== 0x57 || bytes[9] !== 0x45 || bytes[10] !== 0x42 || bytes[11] !== 0x50
+        ) {
+          return null;
+        }
+        let offset = 12;
+        let hasAlpha = false;
+        const payloadChunks = [];
+        while (offset + 8 <= bytes.length) {
+          const fourCC = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+          const chunkSize = view.getUint32(offset + 4, true);
+          const paddedSize = chunkSize + (chunkSize & 1);
+          const chunkTotal = 8 + paddedSize;
+          if (offset + chunkTotal > bytes.length) break;
+
+          if (fourCC === 'VP8X') {
+            const flags = bytes[offset + 8];
+            if ((flags & 0x10) !== 0) hasAlpha = true;
+          } else if (fourCC === 'ALPH') {
+            hasAlpha = true;
+            payloadChunks.push(bytes.slice(offset, offset + chunkTotal));
+          } else if (fourCC === 'VP8 ' || fourCC === 'VP8L') {
+            if (fourCC === 'VP8L') hasAlpha = true;
+            payloadChunks.push(bytes.slice(offset, offset + chunkTotal));
+          }
+          offset += chunkTotal;
+        }
+        if (payloadChunks.length === 0) return null;
+        return { hasAlpha, chunks: payloadChunks };
+      }
+
+      const parsedFrames = frameWebpBuffers.map(parseSingleWebP).filter(Boolean);
+      if (parsedFrames.length === 0) return null;
+
+      const anyAlpha = parsedFrames.some(f => f.hasAlpha);
+      const wMinus1 = (width - 1) & 0xFFFFFF;
+      const hMinus1 = (height - 1) & 0xFFFFFF;
+
+      // VP8X chunk (18 bytes total: 8 header + 10 payload)
+      const vp8x = new Uint8Array(18);
+      vp8x.set([0x56, 0x50, 0x38, 0x58]); // 'VP8X'
+      new DataView(vp8x.buffer).setUint32(4, 10, true);
+      vp8x[8] = 0x02 | (anyAlpha ? 0x10 : 0x00); // Animation flag (0x02) + Alpha flag (0x10)
+      vp8x[12] = wMinus1 & 0xFF;
+      vp8x[13] = (wMinus1 >> 8) & 0xFF;
+      vp8x[14] = (wMinus1 >> 16) & 0xFF;
+      vp8x[15] = hMinus1 & 0xFF;
+      vp8x[16] = (hMinus1 >> 8) & 0xFF;
+      vp8x[17] = (hMinus1 >> 16) & 0xFF;
+
+      // ANIM chunk (14 bytes total: 8 header + 6 payload)
+      const anim = new Uint8Array(14);
+      anim.set([0x41, 0x4E, 0x49, 0x4D]); // 'ANIM'
+      new DataView(anim.buffer).setUint32(4, 6, true);
+      // Background color BGRA = transparent (0,0,0,0), Loop count = 0 (infinite)
+
+      const anmfChunks = [];
+      let totalBodySize = 4 + vp8x.length + anim.length; // 'WEBP' + VP8X + ANIM
+
+      parsedFrames.forEach((pf, idx) => {
+        const subBytesLen = pf.chunks.reduce((acc, c) => acc + c.length, 0);
+        const anmfPayloadLen = 16 + subBytesLen;
+        const anmfPaddedLen = anmfPayloadLen + (anmfPayloadLen & 1);
+        const anmf = new Uint8Array(8 + anmfPaddedLen);
+        anmf.set([0x41, 0x4E, 0x4D, 0x46]); // 'ANMF'
+        const dv = new DataView(anmf.buffer);
+        dv.setUint32(4, anmfPayloadLen, true);
+        // Frame X=0, Y=0 (bytes 8..13 are 0)
+        anmf[14] = wMinus1 & 0xFF;
+        anmf[15] = (wMinus1 >> 8) & 0xFF;
+        anmf[16] = (wMinus1 >> 16) & 0xFF;
+        anmf[17] = hMinus1 & 0xFF;
+        anmf[18] = (hMinus1 >> 8) & 0xFF;
+        anmf[19] = (hMinus1 >> 16) & 0xFF;
+        const dur = Math.max(20, Math.min(0xFFFFFF, Math.round(delaysMs[idx] || 80)));
+        anmf[20] = dur & 0xFF;
+        anmf[21] = (dur >> 8) & 0xFF;
+        anmf[22] = (dur >> 16) & 0xFF;
+        // Blending = do not blend (bit 1 = 1 -> 0x02), Disposal = dispose to background (bit 0 = 1 -> 0x01) => 0x03
+        anmf[23] = 0x03;
+
+        let pos = 24;
+        pf.chunks.forEach(c => {
+          anmf.set(c, pos);
+          pos += c.length;
+        });
+        anmfChunks.push(anmf);
+        totalBodySize += anmf.length;
+      });
+
+      const out = new Uint8Array(8 + totalBodySize);
+      out.set([0x52, 0x49, 0x46, 0x46]); // 'RIFF'
+      new DataView(out.buffer).setUint32(4, totalBodySize, true);
+      out.set([0x57, 0x45, 0x42, 0x50], 8); // 'WEBP'
+      let writePos = 12;
+      out.set(vp8x, writePos); writePos += vp8x.length;
+      out.set(anim, writePos); writePos += anim.length;
+      anmfChunks.forEach(chunk => {
+        out.set(chunk, writePos);
+        writePos += chunk.length;
+      });
+
+      return new Blob([out], { type: 'image/webp' });
+    }
+
+    // =========================================================================
+    // PACK MANAGEMENT & DUPLICATE CHECKS
+    // =========================================================================
 
     function getStoredPackNames() {
       const names = new Set();
@@ -643,6 +887,35 @@
     el.packNameInput.addEventListener('input', () => syncPackNameInputs(el.packNameInput.value, el.packNameInput));
     el.modalPackNameInput.addEventListener('input', () => syncPackNameInputs(el.modalPackNameInput.value, el.modalPackNameInput));
 
+    // =========================================================================
+    // LIVE ANIMATION LOOP FOR MOVING STICKERS IN STUDIO & IN-CHAT PREVIEW
+    // =========================================================================
+
+    let animTimerId = null;
+    function startStudioAnimationLoop() {
+      stopStudioAnimationLoop();
+      const tick = () => {
+        if (state.view !== 'studio') return;
+        const it = currentItem();
+        if (it && it.isAnimated && it.frames.length > 1) {
+          it.playhead = (it.playhead + 1) % it.frames.length;
+          renderActiveCanvas();
+          const delay = it.frames[it.playhead]?.delayMs || 85;
+          animTimerId = setTimeout(tick, delay);
+        } else {
+          animTimerId = setTimeout(tick, 250);
+        }
+      };
+      animTimerId = setTimeout(tick, 90);
+    }
+
+    function stopStudioAnimationLoop() {
+      if (animTimerId) {
+        clearTimeout(animTimerId);
+        animTimerId = null;
+      }
+    }
+
     function showView(name) {
       state.view = name;
       el.viewLanding.classList.toggle('hidden', name !== 'landing');
@@ -654,6 +927,9 @@
         syncControlsToActiveItem();
         renderSourceStrip();
         renderActiveCanvas();
+        startStudioAnimationLoop();
+      } else {
+        stopStudioAnimationLoop();
       }
     }
 
@@ -672,30 +948,24 @@
       });
     }
 
-    function createWorkCanvas(img) {
-      const c = document.createElement('canvas');
-      c.width = 512;
-      c.height = 512;
-      const ctx = c.getContext('2d');
-      const iw = img.naturalWidth || img.width || 512;
-      const ih = img.naturalHeight || img.height || 512;
-      const scale = Math.min(512 / iw, 512 / ih);
-      const dw = Math.round(iw * scale);
-      const dh = Math.round(ih * scale);
-      ctx.drawImage(img, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
-      return c;
-    }
+    function createItemObject(label, type, imgOrFrames, defaults = {}) {
+      let frames;
+      if (Array.isArray(imgOrFrames) && imgOrFrames.length > 0) {
+        frames = imgOrFrames;
+      } else {
+        const origCanvas = makeCanvasFromSource(imgOrFrames, 512, 512);
+        const workCanvas = cloneCanvas(origCanvas);
+        frames = [{ origCanvas, workCanvas, delayMs: 100 }];
+      }
 
-    function createItemObject(label, type, img, defaults = {}) {
-      const origCanvas = createWorkCanvas(img);
-      const workCanvas = createWorkCanvas(img);
       const currentlySelectedCount = state.items.filter(i => i.selected).length;
       return {
         id: Math.random().toString(36).slice(2),
         label,
         type,
-        origCanvas,
-        workCanvas,
+        isAnimated: frames.length > 1,
+        frames,
+        playhead: 0,
         selected: defaults.selected !== undefined ? defaults.selected : (currentlySelectedCount < MAX_PACK_STICKERS),
         topText: defaults.topText || '',
         bottomText: defaults.bottomText || '',
@@ -724,26 +994,6 @@
         img.onerror = () => reject(new Error('Image failed'));
         img.src = src;
       });
-    }
-
-    // Extract first frame of an animated GIF (or image blob/URL) onto a crisp Image element
-    async function loadGifOrImageFromUrl(url) {
-      try {
-        const resp = await fetch(url);
-        if (resp.ok) {
-          const blob = await resp.blob();
-          const objUrl = URL.createObjectURL(blob);
-          try {
-            const img = await loadImage(objUrl);
-            URL.revokeObjectURL(objUrl);
-            return img;
-          } catch (err) {
-            URL.revokeObjectURL(objUrl);
-            throw err;
-          }
-        }
-      } catch (_) {}
-      return loadImage(url);
     }
 
     function roundRectPath(ctx, x, y, w, h, r) {
@@ -841,22 +1091,24 @@
       }
     }
 
-    function renderItemToCanvas(item, targetCanvas) {
-      const size = 512;
+    function renderItemFrameToCanvas(item, targetCanvas, frameIndex = 0) {
+      const size = targetCanvas.width || 512;
+      const scaleFactor = size / 512;
       const ctx = targetCanvas.getContext('2d');
       ctx.clearRect(0, 0, size, size);
-      if (!item) return;
+      if (!item || !item.frames.length) return;
 
-      const pad = item.border ? 26 : 0;
+      const frameObj = item.frames[frameIndex % item.frames.length];
+      const pad = item.border ? 26 * scaleFactor : 0;
       const box = size - pad * 2;
 
       if (item.border) {
         ctx.save();
-        applyShapeClip(ctx, item.shape, pad - 12, size);
+        applyShapeClip(ctx, item.shape, pad - 12 * scaleFactor, size);
         ctx.fillStyle = '#FFFFFF';
         ctx.shadowColor = 'rgba(15, 23, 42, 0.22)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 4;
+        ctx.shadowBlur = 12 * scaleFactor;
+        ctx.shadowOffsetY = 4 * scaleFactor;
         ctx.fill();
         ctx.restore();
       }
@@ -870,39 +1122,42 @@
         ctx.fillRect(0, 0, size, size);
       }
 
-      ctx.translate(size / 2 + item.panX, size / 2 + item.panY);
+      ctx.translate(size / 2 + item.panX * scaleFactor, size / 2 + item.panY * scaleFactor);
       if (item.mirror) ctx.scale(-1, 1);
-      const baseScale = item.fillMode ? 1.18 : (box / 512);
+      const baseScale = (item.fillMode ? 1.18 : (box / size)) * scaleFactor;
       const totalScale = baseScale * item.zoom;
       ctx.scale(totalScale, totalScale);
-      ctx.drawImage(item.workCanvas, -256, -256);
+      ctx.drawImage(frameObj.workCanvas, -256, -256);
       ctx.restore();
 
       const drawCaption = (txt, yPos, baseline) => {
         if (!txt || !txt.trim()) return;
         const clean = txt.trim();
         ctx.save();
-        ctx.font = `800 ${item.textSize}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
+        const scaledFont = Math.round(item.textSize * scaleFactor);
+        ctx.font = `800 ${scaledFont}px "Fredoka", "Plus Jakarta Sans", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = baseline;
         ctx.lineJoin = 'round';
-        ctx.lineWidth = Math.max(7, Math.round(item.textSize * 0.22));
+        ctx.lineWidth = Math.max(4, Math.round(scaledFont * 0.22));
         ctx.strokeStyle = '#0f172a';
-        ctx.strokeText(clean, size / 2, yPos, size - 44);
+        ctx.strokeText(clean, size / 2, yPos, size - 44 * scaleFactor);
         ctx.fillStyle = item.textColor || '#FFFFFF';
-        ctx.fillText(clean, size / 2, yPos, size - 44);
+        ctx.fillText(clean, size / 2, yPos, size - 44 * scaleFactor);
         ctx.restore();
       };
 
-      drawCaption(item.topText, 30, 'top');
-      drawCaption(item.bottomText, size - 26, 'bottom');
+      drawCaption(item.topText, 30 * scaleFactor, 'top');
+      drawCaption(item.bottomText, size - 26 * scaleFactor, 'bottom');
     }
 
     function renderActiveCanvas() {
       const item = currentItem();
-      renderItemToCanvas(item, el.editorCanvas);
+      const frameIdx = item ? item.playhead : 0;
+      renderItemFrameToCanvas(item, el.editorCanvas, frameIdx);
+      el.animatedBadge.classList.toggle('hidden', !(item && item.isAnimated));
       if (state.mode === 'chat') {
-        el.chatStickerPreviewImg.src = el.editorCanvas.toDataURL('image/png');
+        renderItemFrameToCanvas(item, el.chatStickerCanvas, frameIdx);
       }
       updatePackCount();
     }
@@ -912,7 +1167,7 @@
         const active = idx === state.activeIndex;
         return `
           <div data-idx="${idx}" class="source-pill clay-pill ${active ? 'active' : ''} px-3 py-1.5 flex items-center gap-2 shrink-0 cursor-pointer">
-            <span class="text-xs font-extrabold">${it.label}</span>
+            <span class="text-xs font-extrabold">${it.isAnimated ? '▶ ' : ''}${it.label}</span>
             <button type="button" data-check="${idx}" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${it.selected ? 'bg-white text-emerald-600' : 'bg-slate-200 text-slate-400'}">
               ${it.selected ? '✓' : ''}
             </button>
@@ -972,8 +1227,8 @@
       el.packCountBadge.classList.toggle('text-emerald-800', count <= MAX_PACK_STICKERS);
     }
 
-    function floodEraseAt(item, startX, startY, tolerance) {
-      const ctx = item.workCanvas.getContext('2d');
+    function floodEraseCanvas(canvas, startX, startY, tolerance) {
+      const ctx = canvas.getContext('2d');
       const imgData = ctx.getImageData(0, 0, 512, 512);
       const data = imgData.data;
       const sx = Math.max(0, Math.min(511, Math.round(startX)));
@@ -1005,23 +1260,29 @@
       ctx.putImageData(imgData, 0, 0);
     }
 
-    function brushStrokeAt(item, x, y, radius, restore) {
-      const wCtx = item.workCanvas.getContext('2d');
-      if (!restore) {
-        wCtx.save();
-        wCtx.globalCompositeOperation = 'destination-out';
-        wCtx.beginPath();
-        wCtx.arc(x, y, radius, 0, Math.PI * 2);
-        wCtx.fill();
-        wCtx.restore();
-      } else {
-        wCtx.save();
-        wCtx.beginPath();
-        wCtx.arc(x, y, radius, 0, Math.PI * 2);
-        wCtx.clip();
-        wCtx.drawImage(item.origCanvas, 0, 0);
-        wCtx.restore();
-      }
+    function floodEraseAllFrames(item, startX, startY, tolerance) {
+      item.frames.forEach(f => floodEraseCanvas(f.workCanvas, startX, startY, tolerance));
+    }
+
+    function brushStrokeAllFrames(item, x, y, radius, restore) {
+      item.frames.forEach(f => {
+        const wCtx = f.workCanvas.getContext('2d');
+        if (!restore) {
+          wCtx.save();
+          wCtx.globalCompositeOperation = 'destination-out';
+          wCtx.beginPath();
+          wCtx.arc(x, y, radius, 0, Math.PI * 2);
+          wCtx.fill();
+          wCtx.restore();
+        } else {
+          wCtx.save();
+          wCtx.beginPath();
+          wCtx.arc(x, y, radius, 0, Math.PI * 2);
+          wCtx.clip();
+          wCtx.drawImage(f.origCanvas, 0, 0);
+          wCtx.restore();
+        }
+      });
     }
 
     let isPointerDown = false;
@@ -1046,10 +1307,10 @@
 
       if (state.activeTab === 'cutout') {
         if (state.cutoutTool === 'tap') {
-          floodEraseAt(it, pt.x, pt.y, state.cutoutStrength);
+          floodEraseAllFrames(it, pt.x, pt.y, state.cutoutStrength);
           renderActiveCanvas();
         } else {
-          brushStrokeAt(it, pt.x, pt.y, state.cutoutStrength * 0.7, state.cutoutTool === 'keep');
+          brushStrokeAllFrames(it, pt.x, pt.y, state.cutoutStrength * 0.7, state.cutoutTool === 'keep');
           renderActiveCanvas();
         }
       }
@@ -1062,7 +1323,7 @@
       const pt = getCanvasCoords(e);
 
       if (state.activeTab === 'cutout' && state.cutoutTool !== 'tap') {
-        brushStrokeAt(it, pt.x, pt.y, state.cutoutStrength * 0.7, state.cutoutTool === 'keep');
+        brushStrokeAllFrames(it, pt.x, pt.y, state.cutoutStrength * 0.7, state.cutoutTool === 'keep');
         renderActiveCanvas();
       } else if (state.activeTab !== 'cutout') {
         it.panX += (pt.x - lastPtr.x);
@@ -1073,6 +1334,10 @@
     });
 
     window.addEventListener('pointerup', () => { isPointerDown = false; });
+
+    // =========================================================================
+    // X POST EXTRACTOR (Photos + Animated GIFs / Videos + Post Card + Avatar)
+    // =========================================================================
 
     async function fetchXPost(rawUrl) {
       const match = rawUrl.match(/(?:x\.com|twitter\.com)\/([^\/\s]+)\/status\/(\d+)/i);
@@ -1095,24 +1360,29 @@
             if (d?.tweet) {
               const mediaItems = [];
               (d.tweet.media?.photos || []).forEach((p, idx) => {
-                if (p.url) mediaItems.push({ url: p.url, isGif: false, label: `Photo ${idx + 1}` });
+                if (p.url) mediaItems.push({ url: p.url, thumbUrl: p.url, isVideoOrGif: false, label: `Photo ${idx + 1}` });
               });
               (d.tweet.media?.videos || []).forEach((v, idx) => {
                 const isGif = v.type === 'gif' || v.format === 'gif';
-                const mediaUrl = v.thumbnail_url || v.url;
-                if (mediaUrl) {
+                if (v.url || v.thumbnail_url) {
                   mediaItems.push({
-                    url: mediaUrl,
-                    isGif,
+                    url: v.url || v.thumbnail_url,
+                    thumbUrl: v.thumbnail_url || v.url,
+                    isVideoOrGif: Boolean(v.url),
                     label: isGif ? `GIF ${idx + 1}` : `Video ${idx + 1}`
                   });
                 }
               });
               (d.tweet.media?.all || []).forEach((m, idx) => {
-                if ((m.type === 'gif' || m.type === 'animated_gif') && (m.thumbnail_url || m.url)) {
-                  const u = m.thumbnail_url || m.url;
+                if ((m.type === 'gif' || m.type === 'animated_gif' || m.type === 'video') && (m.url || m.thumbnail_url)) {
+                  const u = m.url || m.thumbnail_url;
                   if (!mediaItems.some(existing => existing.url === u)) {
-                    mediaItems.push({ url: u, isGif: true, label: `GIF ${idx + 1}` });
+                    mediaItems.push({
+                      url: u,
+                      thumbUrl: m.thumbnail_url || u,
+                      isVideoOrGif: Boolean(m.url),
+                      label: m.type === 'video' ? `Video ${idx + 1}` : `GIF ${idx + 1}`
+                    });
                   }
                 }
               });
@@ -1135,14 +1405,25 @@
             const mediaItems = [];
             if (extended.length > 0) {
               extended.forEach((m, idx) => {
-                const isGif = m.type === 'gif';
-                const u = m.thumbnail_url || m.url;
-                if (u) mediaItems.push({ url: u, isGif, label: isGif ? `GIF ${idx + 1}` : `Photo ${idx + 1}` });
+                const isVideoOrGif = m.type === 'gif' || m.type === 'video';
+                if (m.url || m.thumbnail_url) {
+                  mediaItems.push({
+                    url: m.url || m.thumbnail_url,
+                    thumbUrl: m.thumbnail_url || m.url,
+                    isVideoOrGif,
+                    label: m.type === 'video' ? `Video ${idx + 1}` : (m.type === 'gif' ? `GIF ${idx + 1}` : `Photo ${idx + 1}`)
+                  });
+                }
               });
             } else {
               (d2.mediaURLs || []).forEach((u, idx) => {
-                const isGif = /\.gif(?:\?|$)/i.test(u) || u.includes('tweet_video');
-                mediaItems.push({ url: u, isGif, label: isGif ? `GIF ${idx + 1}` : `Photo ${idx + 1}` });
+                const isVideoOrGif = /\.(?:mp4|webm|gif)(?:\?|$)/i.test(u) || u.includes('tweet_video');
+                mediaItems.push({
+                  url: u,
+                  thumbUrl: u,
+                  isVideoOrGif,
+                  label: isVideoOrGif ? `GIF ${idx + 1}` : `Photo ${idx + 1}`
+                });
               });
             }
             tweet = {
@@ -1161,17 +1442,34 @@
         const loadedItems = [];
         for (let i = 0; i < tweet.mediaItems.length; i++) {
           const m = tweet.mediaItems[i];
+          const canSelect = loadedItems.length < MAX_PACK_STICKERS;
+
+          if (m.isVideoOrGif) {
+            // Try extracting animated frames from MP4/WebM/GIF stream first!
+            let frames = null;
+            if (/\.gif(?:\?|$)/i.test(m.url)) {
+              try {
+                const r = await fetch(m.url);
+                if (r.ok) frames = await decodeAnimatedGifFrames(await r.arrayBuffer());
+              } catch (_) {}
+            }
+            if (!frames) {
+              frames = await extractVideoFrames(m.url, 18, 3.5);
+            }
+            if (frames && frames.length > 1) {
+              loadedItems.push(createItemObject(m.label, 'animated', frames, { selected: canSelect }));
+              continue;
+            }
+          }
+
+          // Fallback to static photo / thumbnail
           try {
-            const img = await loadGifOrImageFromUrl(m.url);
-            loadedItems.push(createItemObject(m.label, m.isGif ? 'gif' : 'photo', img, {
-              selected: loadedItems.length < MAX_PACK_STICKERS
-            }));
+            const img = await loadImage(m.thumbUrl || m.url);
+            loadedItems.push(createItemObject(m.label, 'photo', img, { selected: canSelect }));
           } catch (_) {
             try {
-              const img = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(m.url)}&output=png`);
-              loadedItems.push(createItemObject(m.label, m.isGif ? 'gif' : 'photo', img, {
-                selected: loadedItems.length < MAX_PACK_STICKERS
-              }));
+              const img = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(m.thumbUrl || m.url)}&output=png`);
+              loadedItems.push(createItemObject(m.label, 'photo', img, { selected: canSelect }));
             } catch (__) {}
           }
         }
@@ -1203,15 +1501,40 @@
     }
 
     async function loadDemoStickers() {
-      const demos = [
-        { label: 'Photo 1', bg1: '#fef3c7', bg2: '#fde68a', emoji: '😼', top: 'NAJIS BGT', bottom: 'GUE LIATNYA' },
-        { label: 'GIF 1', bg1: '#e0f2fe', bg2: '#bae6fd', emoji: '😑', top: 'gak jelas', bottom: 'sumpah gak jelas' },
-        { label: 'The post', bg1: '#0f172a', bg2: '#1e293b', emoji: '𝕏', top: '', bottom: 'Dihh' },
-        { label: 'Avatar', bg1: '#fce7f3', bg2: '#fbcfe8', emoji: '🥺', top: '', bottom: '' }
+      // Build an animated bouncing cat GIF demo + static items
+      const animFrames = [];
+      for (let f = 0; f < 10; f++) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 512, 512);
+        g.addColorStop(0, '#fef3c7');
+        g.addColorStop(1, '#fde68a');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+        const bounce = Math.sin((f / 10) * Math.PI * 2) * 28;
+        ctx.save();
+        ctx.translate(256, 256 + bounce);
+        ctx.rotate(Math.sin((f / 10) * Math.PI * 2) * 0.14);
+        ctx.font = '210px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('😼', 0, 0);
+        ctx.restore();
+        animFrames.push({ origCanvas: c, workCanvas: cloneCanvas(c), delayMs: 80 });
+      }
+
+      const staticDemos = [
+        { label: 'Photo 1', bg1: '#e0f2fe', bg2: '#bae6fd', emoji: '😑', top: 'gak jelas', bottom: 'sumpah gak jelas' },
+        { label: 'The post', bg1: '#0f172a', bg2: '#1e293b', emoji: '𝕏', top: '', bottom: 'Dihh' }
       ];
 
-      const built = [];
-      for (const d of demos) {
+      const built = [
+        createItemObject('GIF 1', 'animated', animFrames, { topText: 'NAJIS BGT', bottomText: 'GUE LIATNYA' })
+      ];
+
+      for (const d of staticDemos) {
         const c = document.createElement('canvas');
         c.width = 512;
         c.height = 512;
@@ -1235,19 +1558,62 @@
       state.items = built;
       state.activeIndex = 0;
       showView('studio');
-      showToast('Demo stickers ready!');
+      showToast('Animated & static demo stickers ready!');
     }
 
-    async function renderCompliantBlob(item, format = 'webp') {
+    // =========================================================================
+    // RENDER COMPLIANT STICKER BLOB (Static WebP <100KB OR Animated WebP <500KB)
+    // =========================================================================
+
+    async function renderCompliantBlob(item, format = 'webp', forceAnimated = null) {
+      const shouldAnimate = format === 'webp' && item.isAnimated && item.frames.length > 1 && (forceAnimated !== false);
+
+      if (shouldAnimate) {
+        // WhatsApp animated stickers must be 512x512 WebP under 500 KB
+        const sizesToTry = [512, 384, 256];
+        const qualitiesToTry = [0.75, 0.55, 0.4];
+
+        for (const dim of sizesToTry) {
+          for (const q of qualitiesToTry) {
+            const frameBuffers = [];
+            const delays = [];
+            const off = document.createElement('canvas');
+            off.width = dim;
+            off.height = dim;
+
+            for (let idx = 0; idx < item.frames.length; idx++) {
+              renderItemFrameToCanvas(item, off, idx);
+              const fBlob = await new Promise(r => off.toBlob(r, 'image/webp', q));
+              frameBuffers.push(await fBlob.arrayBuffer());
+              delays.push(item.frames[idx].delayMs || 85);
+            }
+
+            const animBlob = buildAnimatedWebPBlob(frameBuffers, delays, dim, dim);
+            if (animBlob && (animBlob.size <= 490 * 1024 || (dim === 256 && q === 0.4))) {
+              const base64 = await blobToDataURL(animBlob);
+              return {
+                blob: animBlob,
+                base64,
+                ext: 'webp',
+                mime: 'image/webp',
+                isAnimated: true,
+                sizeKB: Math.max(1, Math.round(animBlob.size / 1024))
+              };
+            }
+          }
+        }
+      }
+
+      // Static 512x512 PNG or WebP (<100 KB)
       const off = document.createElement('canvas');
       off.width = 512;
       off.height = 512;
-      renderItemToCanvas(item, off);
+      renderItemFrameToCanvas(item, off, item.playhead || 0);
 
       if (format === 'png') {
         const blob = await new Promise(r => off.toBlob(r, 'image/png'));
         const base64 = await blobToDataURL(blob);
-        return { blob, base64, ext: 'png', mime: 'image/png', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
+        return { blob, base64, ext: 'png', mime: 'image/png', isAnimated: false, sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
       }
 
       let q = 0.9;
@@ -1257,19 +1623,20 @@
         blob = await new Promise(r => off.toBlob(r, 'image/webp', q));
       }
       const base64 = await blobToDataURL(blob);
-      return { blob, base64, ext: 'webp', mime: 'image/webp', sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
+      return { blob, base64, ext: 'webp', mime: 'image/webp', isAnimated: false, sizeKB: Math.max(1, Math.round(blob.size / 1024)) };
     }
 
     async function openExportModal() {
       const it = currentItem();
       if (!it) return;
+      showToast(it.isAnimated ? 'Encoding animated WebP...' : 'Preparing sticker...');
       const res = await renderCompliantBlob(it, state.exportFormat);
       if (state.finalUrl) URL.revokeObjectURL(state.finalUrl);
       state.finalBlob = res.blob;
       state.finalBase64 = res.base64;
       state.finalUrl = URL.createObjectURL(res.blob);
       el.modalPreviewImg.src = state.finalUrl;
-      el.modalSizeLabel.textContent = `✓ Ready! ${res.sizeKB} KB`;
+      el.modalSizeLabel.textContent = `✓ Ready! ${res.sizeKB} KB${res.isAnimated ? ' (Animated)' : ''}`;
       syncPackNameInputs(el.packNameInput.value, null);
       el.exportModal.classList.remove('hidden');
       el.exportModal.classList.add('flex');
@@ -1304,12 +1671,15 @@
         return;
       }
 
-      // Drop creation if pack name already exists
       if (isPackNameDuplicate(packName)) {
         el.packNameWarning.classList.remove('hidden');
         showToast(`Dropped: "${packName}" already exists! Use a new pack name.`);
         return;
       }
+
+      // WhatsApp requires an entire pack to be either ALL animated or ALL static
+      const packIsAnimated = selected.some(i => i.isAnimated);
+      showToast(packIsAnimated ? 'Encoding animated sticker pack...' : 'Packaging sticker pack...');
 
       const packItems = [...selected];
       while (packItems.length < 3) packItems.push(packItems[0]);
@@ -1320,20 +1690,32 @@
       const firstRendered = document.createElement('canvas');
       firstRendered.width = 512;
       firstRendered.height = 512;
-      renderItemToCanvas(packItems[0], firstRendered);
+      renderItemFrameToCanvas(packItems[0], firstRendered, 0);
       trayCanvas.getContext('2d').drawImage(firstRendered, 6, 6, 84, 84);
       const trayBase64 = trayCanvas.toDataURL('image/png');
 
       const stickersBase64 = [];
       const webpBlobs = [];
       for (const item of packItems) {
-        const res = await renderCompliantBlob(item, 'webp');
-        webpBlobs.push(res.blob);
-        stickersBase64.push(res.base64);
+        // If pack is animated, ensure every item in the pack encodes as animated WebP (even 2-frame loop if static)
+        if (packIsAnimated && (!item.isAnimated || item.frames.length < 2)) {
+          const dupFrame = {
+            origCanvas: item.frames[0].origCanvas,
+            workCanvas: item.frames[0].workCanvas,
+            delayMs: 120
+          };
+          const tempAnimatedItem = { ...item, isAnimated: true, frames: [item.frames[0], dupFrame] };
+          const res = await renderCompliantBlob(tempAnimatedItem, 'webp', true);
+          webpBlobs.push(res.blob);
+          stickersBase64.push(res.base64);
+        } else {
+          const res = await renderCompliantBlob(item, 'webp', packIsAnimated);
+          webpBlobs.push(res.blob);
+          stickersBase64.push(res.base64);
+        }
       }
 
       rememberPackName(packName);
-      // Pre-fill next unique pack name so creating another pack afterwards won't collide
       const nextPackName = suggestUniquePackName('Squishstick Pack');
       syncPackNameInputs(nextPackName, null);
 
@@ -1342,6 +1724,7 @@
           packName,
           publisher: 'Squishstick',
           trayBase64,
+          animated: packIsAnimated,
           stickersBase64
         }));
         return;
@@ -1395,24 +1778,46 @@
     el.fileUpload.addEventListener('change', async e => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
+      showToast('Processing media...');
       const added = [];
       let skippedOverLimit = 0;
 
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
         const isGif = f.type === 'image/gif' || /\.gif$/i.test(f.name);
-        if (!f.type.startsWith('image/') && !isGif) continue;
+        const isVideo = f.type.startsWith('video/') || /\.(?:mp4|webm|mov)$/i.test(f.name);
+        if (!f.type.startsWith('image/') && !isGif && !isVideo) continue;
+
+        const currentSelected = state.items.filter(it => it.selected).length + added.filter(it => it.selected).length;
+        const canSelect = currentSelected < MAX_PACK_STICKERS;
+        if (!canSelect) skippedOverLimit++;
+
         try {
+          if (isGif) {
+            const buf = await f.arrayBuffer();
+            const gifFrames = await decodeAnimatedGifFrames(buf);
+            if (gifFrames && gifFrames.length > 1) {
+              added.push(createItemObject(`GIF ${state.items.length + added.length + 1}`, 'animated', gifFrames, { selected: canSelect }));
+              continue;
+            }
+          }
+
+          if (isVideo) {
+            const vidUrl = URL.createObjectURL(f);
+            const vidFrames = await extractVideoFrames(vidUrl, 18, 3.5);
+            URL.revokeObjectURL(vidUrl);
+            if (vidFrames && vidFrames.length > 1) {
+              added.push(createItemObject(`Video ${state.items.length + added.length + 1}`, 'animated', vidFrames, { selected: canSelect }));
+              continue;
+            }
+          }
+
           const objUrl = URL.createObjectURL(f);
           const img = await loadImage(objUrl);
           URL.revokeObjectURL(objUrl);
-          const currentSelected = state.items.filter(it => it.selected).length + added.filter(it => it.selected).length;
-          const canSelect = currentSelected < MAX_PACK_STICKERS;
-          if (!canSelect) skippedOverLimit++;
-          const labelPrefix = isGif ? 'GIF' : 'Photo';
           added.push(createItemObject(
-            `${labelPrefix} ${state.items.length + added.length + 1}`,
-            isGif ? 'gif' : 'photo',
+            `${isGif ? 'GIF' : 'Photo'} ${state.items.length + added.length + 1}`,
+            'photo',
             img,
             { selected: canSelect }
           ));
@@ -1429,6 +1834,8 @@
         } else {
           showToast(`Added ${added.length} sticker source(s)!`);
         }
+      } else {
+        showToast('Could not read that media file.');
       }
     });
 
@@ -1497,7 +1904,7 @@
       el.toolErase.classList.toggle('active', tool === 'erase');
       el.cutoutSliderLabel.textContent = tool === 'tap' ? 'Strength' : 'Brush size';
       el.cutoutHelpText.textContent = tool === 'tap'
-        ? 'Tap any background color on the picture above to erase it.'
+        ? 'Tap any background color on the picture above to erase it across all frames.'
         : 'Paint directly on the picture above to restore or erase.';
     }
 
@@ -1510,10 +1917,10 @@
       const it = currentItem();
       if (!it) return;
       const tol = state.cutoutStrength;
-      floodEraseAt(it, 4, 4, tol);
-      floodEraseAt(it, 507, 4, tol);
-      floodEraseAt(it, 4, 507, tol);
-      floodEraseAt(it, 507, 507, tol);
+      floodEraseAllFrames(it, 4, 4, tol);
+      floodEraseAllFrames(it, 507, 4, tol);
+      floodEraseAllFrames(it, 4, 507, tol);
+      floodEraseAllFrames(it, 507, 507, tol);
       renderActiveCanvas();
       showToast('Auto-removed edge background');
     });
@@ -1521,9 +1928,11 @@
     el.btnResetCutout.addEventListener('click', () => {
       const it = currentItem();
       if (!it) return;
-      const ctx = it.workCanvas.getContext('2d');
-      ctx.clearRect(0, 0, 512, 512);
-      ctx.drawImage(it.origCanvas, 0, 0);
+      it.frames.forEach(f => {
+        const ctx = f.workCanvas.getContext('2d');
+        ctx.clearRect(0, 0, 512, 512);
+        ctx.drawImage(f.origCanvas, 0, 0);
+      });
       renderActiveCanvas();
       showToast('Cutout reset');
     });
