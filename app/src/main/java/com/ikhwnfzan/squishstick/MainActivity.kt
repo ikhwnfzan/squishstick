@@ -18,7 +18,6 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import org.json.JSONArray
@@ -38,7 +37,6 @@ class MainActivity : AppCompatActivity() {
             filePathCallback = null
         }
 
-    // Required by WhatsApp AddThirdPartyStickerPackActivity so getCallingActivity() is non-null
     private val addStickerPackLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val data = result.data
@@ -57,11 +55,15 @@ class MainActivity : AppCompatActivity() {
         webView = WebView(this)
         setContentView(webView)
 
+        webView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = true
             allowContentAccess = true
+            allowFileAccessFromFileURLs = true
+            allowUniversalAccessFromFileURLs = true
+            mediaPlaybackRequiresUserGesture = false
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         }
 
@@ -159,6 +161,7 @@ class MainActivity : AppCompatActivity() {
                     val packName = obj.optString("packName", "Squishstick Pack").trim()
                     val publisher = obj.optString("publisher", "Squishstick")
                     val trayBase64 = obj.getString("trayBase64")
+                    val animated = obj.optBoolean("animated", false)
                     val arr = obj.getJSONArray("stickersBase64")
                     val list = mutableListOf<String>()
                     for (i in 0 until arr.length()) {
@@ -170,7 +173,8 @@ class MainActivity : AppCompatActivity() {
                         packName,
                         publisher,
                         trayBase64,
-                        list
+                        list,
+                        animated
                     )
 
                     launchWhatsAppStickerIntent(pack)
@@ -268,59 +272,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchWhatsAppStickerIntent(pack: StickerPackModel) {
-        val baseIntent = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").apply {
+        val intent = Intent("com.whatsapp.intent.action.ENABLE_STICKER_PACK").apply {
             putExtra("sticker_pack_id", pack.identifier)
             putExtra("sticker_pack_authority", BuildConfig.CONTENT_PROVIDER_AUTHORITY)
             putExtra("sticker_pack_name", pack.name)
         }
 
-        val candidates = listOf(
-            "com.whatsapp" to "WhatsApp",
-            "com.whatsapp.w4b" to "WhatsApp Business"
-        )
-
-        val installedTargets = candidates.mapNotNull { (pkg, label) ->
-            val targeted = Intent(baseIntent).setPackage(pkg)
-            if (targeted.resolveActivity(packageManager) != null) {
-                Triple(pkg, label, targeted)
-            } else {
-                null
-            }
-        }
-
-        when {
-            installedTargets.size > 1 -> {
-                val labels = installedTargets.map { it.second }.toTypedArray()
-                AlertDialog.Builder(this)
-                    .setTitle("Add \"${pack.name}\" to")
-                    .setItems(labels) { _, which ->
-                        try {
-                            addStickerPackLauncher.launch(installedTargets[which].third)
-                        } catch (_: ActivityNotFoundException) {
-                            Toast.makeText(this, "Could not open ${labels[which]}", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    .setNegativeButton("Cancel", null)
-                    .show()
-            }
-            installedTargets.size == 1 -> {
-                try {
-                    addStickerPackLauncher.launch(installedTargets[0].third)
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(this, "Could not open ${installedTargets[0].second}", Toast.LENGTH_SHORT).show()
-                }
-            }
-            else -> {
-                try {
-                    addStickerPackLauncher.launch(Intent.createChooser(baseIntent, "Add sticker pack to"))
-                } catch (_: ActivityNotFoundException) {
-                    Toast.makeText(
-                        this,
-                        "WhatsApp or WhatsApp Business is not installed on this device.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
+        try {
+            addStickerPackLauncher.launch(Intent.createChooser(intent, "Add sticker pack to"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                this,
+                "WhatsApp or WhatsApp Business is not installed on this device.",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 }
