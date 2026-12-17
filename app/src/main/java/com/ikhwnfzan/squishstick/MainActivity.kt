@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
     private fun extractSharedText(intent: Intent?) {
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
-            val urlMatch = Regex("(https?://(?:x\\.com|twitter\\.com)/[^\\s]+)").find(text)
+            val urlMatch = Regex("(https?://(?:x\\.com|twitter\\.com|www\\.threads\\.net|threads\\.net|www\\.threads\\.com|threads\\.com)/[^\\s]+)").find(text)
             pendingSharedUrl = urlMatch?.value ?: text
         }
     }
@@ -141,6 +141,26 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isNativeAndroid(): Boolean = true
+
+        @JavascriptInterface
+        fun fetchUrlText(urlStr: String, userAgent: String): String {
+            return try {
+                val conn = java.net.URL(urlStr).openConnection() as java.net.HttpURLConnection
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 10000
+                conn.readTimeout = 12000
+                conn.instanceFollowRedirects = true
+                if (userAgent.isNotBlank()) {
+                    conn.setRequestProperty("User-Agent", userAgent)
+                }
+                conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8")
+                conn.setRequestProperty("Accept-Language", "en-US,en;q=0.9")
+                val stream = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
+                stream?.bufferedReader()?.use { it.readText() } ?: ""
+            } catch (e: Exception) {
+                ""
+            }
+        }
 
         @JavascriptInterface
         fun getExistingPackNamesJson(): String {

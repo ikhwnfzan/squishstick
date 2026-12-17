@@ -3,7 +3,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Required on Android 11+ to query and send sticker packs to WhatsApp & WhatsApp Business -->
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
@@ -27,7 +26,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share X/Twitter links directly from X into Squishstick -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -35,7 +33,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Official WhatsApp Sticker ContentProvider -->
+        <!-- Official WhatsApp Sticker ContentProvider (supports static & animated packs) -->
         <provider
             android:name=".StickerContentProvider"
             android:authorities="${contentProviderAuthority}"
@@ -43,7 +41,7 @@
             android:exported="true"
             android:readPermission="com.whatsapp.sticker.READ" />
 
-        <!-- FileProvider for Android Share Sheet (PNG, WebP, .wastickers) -->
+        <!-- FileProvider for Android Share Sheet -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${fileProviderAuthority}"

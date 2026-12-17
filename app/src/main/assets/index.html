@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Squishstick — X to WhatsApp Sticker Studio</title>
+  <title>Squishstick</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -192,32 +192,23 @@
     </div>
 
     <div class="text-center mb-6">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full clay-pill text-xs font-extrabold text-emerald-700 mb-3">
-        <span>✨</span>
-        <span>Squish photos, GIFs &amp; videos into WhatsApp stickers</span>
-      </div>
       <h1 class="font-display text-3xl sm:text-4xl font-bold text-slate-800 leading-tight">
-        Make anything on
-        <span class="inline-flex items-center justify-center px-2.5 py-0.5 mx-1 rounded-2xl bg-slate-900 text-white text-2xl sm:text-3xl align-middle shadow">𝕏</span>
-        turn into a
+        Squish photos, GIFs &amp; videos into
         <span class="block mt-1 text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500">
-          SQUISHSTICK!
+          WHATSAPP STICKERS!
         </span>
       </h1>
       <p class="text-xs sm:text-sm text-slate-500 font-semibold mt-2">
-        Moving GIFs &amp; videos, photos, meme captions, cutout eraser, and tweet cards.
+        GIFs &amp; videos, photos, meme captions, cutout eraser, and tweet cards.
       </p>
     </div>
 
     <div id="inputCard" class="clay-card p-5 sm:p-6 space-y-3.5">
       <div class="clay-well flex items-center px-4 py-3 gap-2.5">
-        <svg class="w-5 h-5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-        </svg>
         <input
           id="xUrlInput"
           type="url"
-          placeholder="Paste any X link (x.com/user/status/...)"
+          placeholder="Paste link from X or Threads"
           class="w-full bg-transparent outline-none text-sm font-bold text-slate-800 placeholder:text-slate-400"
         />
         <button id="btnClearUrl" type="button" class="text-xs font-extrabold text-slate-400 hover:text-slate-600 hidden px-1">✕</button>
@@ -614,59 +605,188 @@
       return c;
     }
 
-    // Decode animated GIF frames using Chromium's built-in WebCodecs ImageDecoder (available on Android WebView & Chrome)
-    async function decodeAnimatedGifFrames(arrayBuffer) {
-      if (typeof ImageDecoder === 'undefined') return null;
-      try {
-        const supported = await ImageDecoder.isTypeSupported('image/gif');
-        if (!supported) return null;
-        const decoder = new ImageDecoder({ data: arrayBuffer, type: 'image/gif' });
-        await decoder.tracks.ready;
-        const track = decoder.tracks.selectedTrack;
-        const totalFrames = track ? track.frameCount : 1;
-        if (totalFrames <= 1) {
-          decoder.close();
-          return null;
-        }
-        const maxFrames = 24;
-        const step = Math.max(1, Math.ceil(totalFrames / maxFrames));
-        const frames = [];
-        for (let i = 0; i < totalFrames && frames.length < maxFrames; i += step) {
-          const res = await decoder.decode({ frameIndex: i });
-          const bmp = res.image;
-          const durMs = Math.max(40, Math.round((bmp.duration || 80000) / 1000) * step);
-          const orig = makeCanvasFromSource(bmp, 512, 512);
-          const work = cloneCanvas(orig);
-          bmp.close();
-          frames.push({ origCanvas: orig, workCanvas: work, delayMs: Math.min(durMs, 400) });
-        }
-        decoder.close();
-        return frames.length > 1 ? frames : null;
-      } catch (_) {
-        return null;
+    // Pure-JS binary GIF87a/89a splitter fallback when WebCodecs ImageDecoder isn't available
+    async function splitGifBinaryToFrames(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      if (bytes.length < 14) return null;
+      const header = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]);
+      if (header !== 'GIF87a' && header !== 'GIF89a') return null;
+
+      let pos = 6;
+      const lsdPacked = bytes[pos + 4];
+      pos += 7;
+      let gctStart = -1, gctLen = 0;
+      if ((lsdPacked & 0x80) !== 0) {
+        gctStart = pos;
+        gctLen = 3 * (1 << ((lsdPacked & 0x07) + 1));
+        pos += gctLen;
       }
+
+      const subFrames = [];
+      let currentDelayMs = 90;
+      let currentGce = null;
+
+      while (pos < bytes.length) {
+        const blockType = bytes[pos++];
+        if (blockType === 0x3B) break; // Trailer
+        if (blockType === 0x21) { // Extension
+          const label = bytes[pos++];
+          if (label === 0xF9 && pos + 5 <= bytes.length) {
+            // Graphic Control Extension
+            const blockSize = bytes[pos];
+            if (blockSize === 4) {
+              const delayCs = bytes[pos + 2] | (bytes[pos + 3] << 8);
+              currentDelayMs = Math.max(40, delayCs * 10);
+              currentGce = bytes.slice(pos - 2, pos + 6);
+            }
+          }
+          // Skip sub-blocks
+          while (pos < bytes.length) {
+            const sz = bytes[pos++];
+            if (sz === 0) break;
+            pos += sz;
+          }
+        } else if (blockType === 0x2C) { // Image Descriptor
+          const imgStart = pos - 1;
+          if (pos + 9 > bytes.length) break;
+          const imgPacked = bytes[pos + 8];
+          pos += 9;
+          if ((imgPacked & 0x80) !== 0) {
+            pos += 3 * (1 << ((imgPacked & 0x07) + 1));
+          }
+          pos++; // LZW min code size
+          while (pos < bytes.length) {
+            const sz = bytes[pos++];
+            if (sz === 0) break;
+            pos += sz;
+          }
+          const imgEnd = pos;
+          subFrames.push({
+            slice: bytes.slice(imgStart, imgEnd),
+            gce: currentGce,
+            delayMs: currentDelayMs
+          });
+          currentGce = null;
+          currentDelayMs = 90;
+        } else {
+          break;
+        }
+      }
+
+      if (subFrames.length <= 1) return null;
+
+      // Render cumulative composited GIF frames via <img> elements (handles disposal & deltas accurately)
+      const headerAndGct = bytes.slice(0, gctStart >= 0 ? gctStart + gctLen : 13);
+      const maxFrames = 24;
+      const step = Math.max(1, Math.ceil(subFrames.length / maxFrames));
+      const frames = [];
+
+      // Build progressive single-frame or cumulative GIF blobs up to each sampled frame
+      const chunks = [headerAndGct];
+      for (let i = 0; i < subFrames.length && frames.length < maxFrames; i++) {
+        if (subFrames[i].gce) chunks.push(subFrames[i].gce);
+        chunks.push(subFrames[i].slice);
+
+        if (i % step === 0) {
+          const singleGif = new Blob([...chunks, new Uint8Array([0x3B])], { type: 'image/gif' });
+          const url = URL.createObjectURL(singleGif);
+          try {
+            const img = await loadImage(url);
+            const orig = makeCanvasFromSource(img, 512, 512);
+            const work = cloneCanvas(orig);
+            frames.push({ origCanvas: orig, workCanvas: work, delayMs: Math.min(400, subFrames[i].delayMs * step) });
+          } catch (_) {
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+      }
+      return frames.length > 1 ? frames : null;
     }
 
-    // Extract frames from an MP4/WebM video URL or Blob URL (used for X GIFs which X serves as MP4 loops, and uploaded videos)
+    // Decode animated GIF frames using Chromium WebCodecs ImageDecoder with binary GIF fallback
+    async function decodeAnimatedGifFrames(arrayBuffer) {
+      if (typeof ImageDecoder !== 'undefined') {
+        try {
+          const supported = await ImageDecoder.isTypeSupported('image/gif');
+          if (supported) {
+            const decoder = new ImageDecoder({ data: arrayBuffer.slice(0), type: 'image/gif' });
+            await decoder.tracks.ready;
+            const track = decoder.tracks.selectedTrack;
+            const totalFrames = track ? track.frameCount : 1;
+            if (totalFrames > 1) {
+              const maxFrames = 24;
+              const step = Math.max(1, Math.ceil(totalFrames / maxFrames));
+              const frames = [];
+              for (let i = 0; i < totalFrames && frames.length < maxFrames; i += step) {
+                const res = await decoder.decode({ frameIndex: i });
+                const bmp = res.image;
+                const durMs = Math.max(40, Math.round((bmp.duration || 80000) / 1000) * step);
+                const orig = makeCanvasFromSource(bmp, 512, 512);
+                const work = cloneCanvas(orig);
+                bmp.close();
+                frames.push({ origCanvas: orig, workCanvas: work, delayMs: Math.min(durMs, 400) });
+              }
+              decoder.close();
+              if (frames.length > 1) return frames;
+            } else {
+              decoder.close();
+            }
+          }
+        } catch (_) {}
+      }
+      return await splitGifBinaryToFrames(arrayBuffer);
+    }
+
+    // Extract frames from an MP4/WebM video URL or Blob URL
+    // Attaches hidden offscreen <video> to DOM so Android WebView hardware decoder never stalls!
     async function extractVideoFrames(videoUrl, maxFrames = 20, maxDurationSec = 4.0) {
+      let resolvedUrl = videoUrl;
+      let tempBlobUrl = null;
+
+      // If remote http(s) URL, fetch as Blob first so canvas.drawImage never throws SecurityError (tainted canvas)
+      if (/^https?:/i.test(videoUrl)) {
+        try {
+          const resp = await fetch(videoUrl);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            tempBlobUrl = URL.createObjectURL(blob);
+            resolvedUrl = tempBlobUrl;
+          }
+        } catch (_) {}
+      }
+
       return new Promise(resolve => {
         const video = document.createElement('video');
         video.crossOrigin = 'anonymous';
         video.muted = true;
         video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.setAttribute('muted', '');
         video.preload = 'auto';
-        video.src = videoUrl;
+        video.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:16px;height:16px;opacity:0.01;pointer-events:none;';
+        document.body.appendChild(video);
+        video.src = resolvedUrl;
 
+        let done = false;
         const cleanup = () => {
-          video.pause();
-          video.removeAttribute('src');
-          video.load();
+          if (done) return;
+          done = true;
+          try {
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+            video.remove();
+          } catch (_) {}
+          if (tempBlobUrl) {
+            try { URL.revokeObjectURL(tempBlobUrl); } catch (_) {}
+          }
         };
 
         const timeout = setTimeout(() => {
           cleanup();
           resolve(null);
-        }, 12000);
+        }, 15000);
 
         video.addEventListener('error', () => {
           clearTimeout(timeout);
@@ -674,17 +794,24 @@
           resolve(null);
         });
 
-        video.addEventListener('loadedmetadata', async () => {
+        video.addEventListener('loadeddata', async () => {
           try {
+            // Kick decoder briefly on Android WebView so seeking renders actual frames
+            try {
+              await video.play();
+              await new Promise(r => setTimeout(r, 80));
+              video.pause();
+            } catch (_) {}
+
             const rawDur = (isFinite(video.duration) && video.duration > 0) ? video.duration : 2.0;
             const clipDur = Math.min(rawDur, maxDurationSec);
-            const count = Math.max(4, Math.min(maxFrames, Math.round(clipDur * 8)));
+            const count = Math.max(5, Math.min(maxFrames, Math.round(clipDur * 8)));
             const interval = clipDur / count;
-            const delayMs = Math.max(50, Math.round(interval * 1000));
+            const delayMs = Math.max(55, Math.round(interval * 1000));
             const frames = [];
 
             for (let i = 0; i < count; i++) {
-              const targetTime = Math.min(rawDur - 0.02, i * interval);
+              const targetTime = Math.min(Math.max(0, rawDur - 0.04), i * interval);
               await new Promise(seekDone => {
                 let finished = false;
                 const onSeeked = () => {
@@ -694,8 +821,8 @@
                   seekDone();
                 };
                 video.addEventListener('seeked', onSeeked);
-                video.currentTime = Math.max(0, targetTime);
-                setTimeout(onSeeked, 450);
+                video.currentTime = targetTime;
+                setTimeout(onSeeked, 500);
               });
               const orig = makeCanvasFromSource(video, 512, 512);
               const work = cloneCanvas(orig);
@@ -758,11 +885,10 @@
       const wMinus1 = (width - 1) & 0xFFFFFF;
       const hMinus1 = (height - 1) & 0xFFFFFF;
 
-      // VP8X chunk (18 bytes total: 8 header + 10 payload)
       const vp8x = new Uint8Array(18);
       vp8x.set([0x56, 0x50, 0x38, 0x58]); // 'VP8X'
       new DataView(vp8x.buffer).setUint32(4, 10, true);
-      vp8x[8] = 0x02 | (anyAlpha ? 0x10 : 0x00); // Animation flag (0x02) + Alpha flag (0x10)
+      vp8x[8] = 0x02 | (anyAlpha ? 0x10 : 0x00);
       vp8x[12] = wMinus1 & 0xFF;
       vp8x[13] = (wMinus1 >> 8) & 0xFF;
       vp8x[14] = (wMinus1 >> 16) & 0xFF;
@@ -770,14 +896,12 @@
       vp8x[16] = (hMinus1 >> 8) & 0xFF;
       vp8x[17] = (hMinus1 >> 16) & 0xFF;
 
-      // ANIM chunk (14 bytes total: 8 header + 6 payload)
       const anim = new Uint8Array(14);
       anim.set([0x41, 0x4E, 0x49, 0x4D]); // 'ANIM'
       new DataView(anim.buffer).setUint32(4, 6, true);
-      // Background color BGRA = transparent (0,0,0,0), Loop count = 0 (infinite)
 
       const anmfChunks = [];
-      let totalBodySize = 4 + vp8x.length + anim.length; // 'WEBP' + VP8X + ANIM
+      let totalBodySize = 4 + vp8x.length + anim.length;
 
       parsedFrames.forEach((pf, idx) => {
         const subBytesLen = pf.chunks.reduce((acc, c) => acc + c.length, 0);
@@ -787,7 +911,6 @@
         anmf.set([0x41, 0x4E, 0x4D, 0x46]); // 'ANMF'
         const dv = new DataView(anmf.buffer);
         dv.setUint32(4, anmfPayloadLen, true);
-        // Frame X=0, Y=0 (bytes 8..13 are 0)
         anmf[14] = wMinus1 & 0xFF;
         anmf[15] = (wMinus1 >> 8) & 0xFF;
         anmf[16] = (wMinus1 >> 16) & 0xFF;
@@ -798,7 +921,6 @@
         anmf[20] = dur & 0xFF;
         anmf[21] = (dur >> 8) & 0xFF;
         anmf[22] = (dur >> 16) & 0xFF;
-        // Blending = do not blend (bit 1 = 1 -> 0x02), Disposal = dispose to background (bit 0 = 1 -> 0x01) => 0x03
         anmf[23] = 0x03;
 
         let pos = 24;
@@ -936,7 +1058,7 @@
     window.receiveSharedXUrl = function(url) {
       if (!url) return;
       el.xUrlInput.value = url;
-      fetchXPost(url);
+      fetchSocialPost(url);
     };
 
     function blobToDataURL(blob) {
@@ -1339,6 +1461,225 @@
     // X POST EXTRACTOR (Photos + Animated GIFs / Videos + Post Card + Avatar)
     // =========================================================================
 
+    async function fetchSocialPost(rawUrl) {
+      if (/(?:threads\.net|threads\.com)/i.test(rawUrl)) {
+        return fetchThreadsPost(rawUrl);
+      }
+      return fetchXPost(rawUrl);
+    }
+
+    async function fetchTextWithFallback(url, userAgent = '') {
+      if (typeof window.AndroidWhatsAppBridge !== 'undefined' && window.AndroidWhatsAppBridge.fetchUrlText) {
+        try {
+          const nativeText = window.AndroidWhatsAppBridge.fetchUrlText(url, userAgent);
+          if (nativeText && nativeText.length > 50) return nativeText;
+        } catch (_) {}
+      }
+      try {
+        const r = await fetch(url);
+        if (r.ok) return await r.text();
+      } catch (_) {}
+      try {
+        const r2 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`);
+        if (r2.ok) return await r2.text();
+      } catch (_) {}
+      return '';
+    }
+
+    function decodeHtmlEntities(str) {
+      if (!str) return '';
+      const txt = document.createElement('textarea');
+      txt.innerHTML = str.replace(/\\u0026/g, '&').replace(/\\\//g, '/');
+      return txt.value;
+    }
+
+    function extractThreadsMediaFromHtml(htmlText, fallbackHandle) {
+      const mediaItems = [];
+      const seen = new Set();
+
+      const addMedia = (url, thumbUrl, isVideoOrGif, label) => {
+        const cleanUrl = decodeHtmlEntities(url || '').trim();
+        const cleanThumb = decodeHtmlEntities(thumbUrl || url || '').trim();
+        if (!cleanUrl || !/^https?:/i.test(cleanUrl)) return;
+        if (seen.has(cleanUrl)) return;
+        seen.add(cleanUrl);
+        mediaItems.push({ url: cleanUrl, thumbUrl: cleanThumb, isVideoOrGif, label });
+      };
+
+      // Extract OpenGraph metadata (often populated on Threads embed/share/post pages)
+      const ogTitleMatch = htmlText.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
+      const ogDescMatch = htmlText.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i);
+      const ogImageMatches = [...htmlText.matchAll(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/gi)];
+      const ogVideoMatches = [...htmlText.matchAll(/<meta[^>]+property=["']og:video(?::secure_url|:url)?["'][^>]+content=["']([^"']+)["']/gi)];
+
+      // Extract embedded JSON video_versions / image_versions2 / cdninstagram / fbcdn URLs inside Threads page HTML
+      const videoJsonMatches = [
+        ...htmlText.matchAll(/"video_versions"\s*:\s*\[[^\]]*?"url"\s*:\s*"(https:[^"]+\.mp4[^"]*)"/gi),
+        ...htmlText.matchAll(/"url"\s*:\s*"(https:[^"]*?(?:cdninstagram|fbcdn)[^"]*?\.mp4[^"]*)"/gi)
+      ];
+
+      videoJsonMatches.forEach((m, idx) => {
+        const raw = m[1];
+        const isGif = /gif/i.test(raw);
+        addMedia(raw, '', true, isGif ? `GIF ${idx + 1}` : `Video ${idx + 1}`);
+      });
+
+      ogVideoMatches.forEach((m, idx) => {
+        const raw = m[1];
+        if (!/\.m3u8/i.test(raw)) {
+          addMedia(raw, '', true, `Video ${idx + 1}`);
+        }
+      });
+
+      const imgJsonMatches = [
+        ...htmlText.matchAll(/"image_versions2"\s*:\s*\{[^}]*?"candidates"\s*:\s*\[\s*\{[^}]*?"url"\s*:\s*"(https:[^"]+)"/gi)
+      ];
+
+      imgJsonMatches.forEach((m, idx) => {
+        const raw = m[1];
+        if (/\.gif/i.test(raw)) {
+          addMedia(raw, raw, true, `GIF ${idx + 1}`);
+        } else {
+          addMedia(raw, raw, false, `Photo ${idx + 1}`);
+        }
+      });
+
+      ogImageMatches.forEach((m, idx) => {
+        const raw = m[1];
+        // Skip generic Threads logo / icon thumbnails if we already found real media
+        if (mediaItems.length > 0 && /static\.cdninstagram\.com/i.test(raw)) return;
+        const isGif = /\.gif/i.test(raw);
+        addMedia(raw, raw, isGif, isGif ? `GIF ${idx + 1}` : `Photo ${idx + 1}`);
+      });
+
+      // Extract profile avatar if present
+      let avatar = '';
+      const avMatch = htmlText.match(/"profile_pic_url"\s*:\s*"(https:[^"]+)"/i);
+      if (avMatch) avatar = decodeHtmlEntities(avMatch[1]);
+
+      const rawTitle = ogTitleMatch ? decodeHtmlEntities(ogTitleMatch[1]) : '';
+      const authorName = rawTitle.split(' (@')[0]?.replace(/ on Threads$/i, '') || fallbackHandle || 'Threads User';
+      const handleMatch = rawTitle.match(/@([a-zA-Z0-9_.]+)/);
+      const handle = handleMatch ? handleMatch[1] : (fallbackHandle || 'threads');
+      const text = ogDescMatch ? decodeHtmlEntities(ogDescMatch[1]) : '';
+
+      return { authorName, handle, avatar, text, mediaItems };
+    }
+
+    async function fetchThreadsPost(rawUrl) {
+      const match = rawUrl.match(/https?:\/\/(?:www\.)?threads\.(?:net|com)\/([^\s?#]+)/i);
+      if (!match) {
+        showToast('Paste a valid threads.net or threads.com post link');
+        return;
+      }
+
+      const cleanUrl = rawUrl.split('?')[0].trim();
+      const handleGuessMatch = cleanUrl.match(/@([a-zA-Z0-9_.]+)/);
+      const handleGuess = handleGuessMatch ? handleGuessMatch[1] : 'threads';
+
+      state.fetchAborted = false;
+      el.inputCard.classList.add('hidden');
+      el.loadingCard.classList.remove('hidden');
+
+      try {
+        // Fetch Threads post page (using a crawler/standard UA in native WebView bridge yields rich OG + JSON tags)
+        const embedUrl = cleanUrl.endsWith('/') ? `${cleanUrl}embed/` : `${cleanUrl}/embed/`;
+        let htmlText = await fetchTextWithFallback(
+          cleanUrl,
+          'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)'
+        );
+        let parsed = extractThreadsMediaFromHtml(htmlText, handleGuess);
+
+        if (parsed.mediaItems.length === 0) {
+          const embedHtml = await fetchTextWithFallback(
+            embedUrl,
+            'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'
+          );
+          const embedParsed = extractThreadsMediaFromHtml(embedHtml, handleGuess);
+          if (embedParsed.mediaItems.length > 0 || !parsed.text) {
+            parsed = {
+              authorName: embedParsed.authorName || parsed.authorName,
+              handle: embedParsed.handle || parsed.handle,
+              avatar: embedParsed.avatar || parsed.avatar,
+              text: embedParsed.text || parsed.text,
+              mediaItems: embedParsed.mediaItems.length > 0 ? embedParsed.mediaItems : parsed.mediaItems
+            };
+          }
+        }
+
+        if (state.fetchAborted) return;
+
+        const loadedItems = [];
+        for (let i = 0; i < parsed.mediaItems.length; i++) {
+          const m = parsed.mediaItems[i];
+          const canSelect = loadedItems.length < MAX_PACK_STICKERS;
+
+          if (m.isVideoOrGif) {
+            let frames = null;
+            if (/\.gif(?:\?|$)/i.test(m.url)) {
+              try {
+                const r = await fetch(m.url);
+                if (r.ok) frames = await decodeAnimatedGifFrames(await r.arrayBuffer());
+              } catch (_) {}
+            }
+            if (!frames) {
+              frames = await extractVideoFrames(m.url, 18, 3.5);
+            }
+            if (frames && frames.length > 1) {
+              loadedItems.push(createItemObject(m.label, 'animated', frames, { selected: canSelect }));
+              continue;
+            }
+          }
+
+          try {
+            const img = await loadImage(m.thumbUrl || m.url);
+            loadedItems.push(createItemObject(m.label, 'photo', img, { selected: canSelect }));
+          } catch (_) {
+            try {
+              const img = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(m.thumbUrl || m.url)}&output=png`);
+              loadedItems.push(createItemObject(m.label, 'photo', img, { selected: canSelect }));
+            } catch (__) {}
+          }
+        }
+
+        if (parsed.text || loadedItems.length > 0) {
+          const postImg = await buildTweetCardImage({
+            authorName: parsed.authorName,
+            handle: parsed.handle,
+            text: parsed.text || 'Post from Threads'
+          });
+          loadedItems.push(createItemObject('The post', 'post', postImg, {
+            selected: loadedItems.length < MAX_PACK_STICKERS
+          }));
+        }
+
+        if (parsed.avatar) {
+          try {
+            const avImg = await loadImage(`https://images.weserv.nl/?url=${encodeURIComponent(parsed.avatar)}&output=png`);
+            loadedItems.push(createItemObject('Avatar', 'avatar', avImg, {
+              selected: loadedItems.length < MAX_PACK_STICKERS
+            }));
+          } catch (_) {}
+        }
+
+        if (loadedItems.length === 0) {
+          throw new Error('No Threads media found');
+        }
+
+        state.items = loadedItems;
+        state.activeIndex = 0;
+        showView('studio');
+        showToast(`Loaded ${loadedItems.length} Threads sticker source(s)!`);
+      } catch (_) {
+        if (!state.fetchAborted) {
+          showToast('Could not fetch Threads post. Make sure it is public or try Photo / GIF / Video upload!');
+        }
+      } finally {
+        el.loadingCard.classList.add('hidden');
+        el.inputCard.classList.remove('hidden');
+      }
+    }
+
     async function fetchXPost(rawUrl) {
       const match = rawUrl.match(/(?:x\.com|twitter\.com)\/([^\/\s]+)\/status\/(\d+)/i);
       if (!match) {
@@ -1362,25 +1703,37 @@
               (d.tweet.media?.photos || []).forEach((p, idx) => {
                 if (p.url) mediaItems.push({ url: p.url, thumbUrl: p.url, isVideoOrGif: false, label: `Photo ${idx + 1}` });
               });
+              const pickDirectMp4 = (mediaObj) => {
+                if (Array.isArray(mediaObj?.variants)) {
+                  const mp4s = mediaObj.variants
+                    .filter(vr => (vr.content_type === 'video/mp4' || /\.mp4/i.test(vr.url || '')) && vr.url)
+                    .sort((a, b) => (a.bitrate || 0) - (b.bitrate || 0));
+                  if (mp4s.length > 0) return mp4s[0].url; // fastest / lightest MP4 variant for sticker frames
+                }
+                if (mediaObj?.url && !/\.m3u8/i.test(mediaObj.url)) return mediaObj.url;
+                return '';
+              };
               (d.tweet.media?.videos || []).forEach((v, idx) => {
                 const isGif = v.type === 'gif' || v.format === 'gif';
-                if (v.url || v.thumbnail_url) {
+                const mp4Url = pickDirectMp4(v);
+                if (mp4Url || v.thumbnail_url) {
                   mediaItems.push({
-                    url: v.url || v.thumbnail_url,
-                    thumbUrl: v.thumbnail_url || v.url,
-                    isVideoOrGif: Boolean(v.url),
+                    url: mp4Url || v.thumbnail_url,
+                    thumbUrl: v.thumbnail_url || mp4Url,
+                    isVideoOrGif: Boolean(mp4Url),
                     label: isGif ? `GIF ${idx + 1}` : `Video ${idx + 1}`
                   });
                 }
               });
               (d.tweet.media?.all || []).forEach((m, idx) => {
-                if ((m.type === 'gif' || m.type === 'animated_gif' || m.type === 'video') && (m.url || m.thumbnail_url)) {
-                  const u = m.url || m.thumbnail_url;
-                  if (!mediaItems.some(existing => existing.url === u)) {
+                if (m.type === 'gif' || m.type === 'animated_gif' || m.type === 'video') {
+                  const mp4Url = pickDirectMp4(m);
+                  const u = mp4Url || m.thumbnail_url;
+                  if (u && !mediaItems.some(existing => existing.url === u)) {
                     mediaItems.push({
                       url: u,
                       thumbUrl: m.thumbnail_url || u,
-                      isVideoOrGif: Boolean(m.url),
+                      isVideoOrGif: Boolean(mp4Url),
                       label: m.type === 'video' ? `Video ${idx + 1}` : `GIF ${idx + 1}`
                     });
                   }
@@ -1766,7 +2119,7 @@
           return;
         }
       }
-      if (url) fetchXPost(url);
+      if (url) fetchSocialPost(url);
     });
 
     el.btnCancelFetch.addEventListener('click', () => {
